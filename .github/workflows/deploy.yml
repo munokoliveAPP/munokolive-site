@@ -1,0 +1,39 @@
+name: Mise en ligne du thème
+
+# Envoie le thème par FTP vers l'hébergement.
+# Nécessite les secrets : FTP_SERVER, FTP_USERNAME, FTP_PASSWORD, FTP_THEME_PATH.
+# Lancement manuel uniquement : onglet Actions -> Run workflow.
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: 'Tapez OUI pour envoyer le thème sur le serveur'
+        required: true
+        default: 'NON'
+
+jobs:
+  envoyer:
+    name: Envoi FTP du thème
+    runs-on: ubuntu-latest
+    if: github.event.inputs.confirmation == 'OUI'
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+
+      - name: Vérifier les secrets
+        run: |
+          if [ -z "${{ secrets.FTP_SERVER }}" ] || [ -z "${{ secrets.FTP_USERNAME }}" ] || [ -z "${{ secrets.FTP_PASSWORD }}" ] || [ -z "${{ secrets.FTP_THEME_PATH }}" ]; then
+            echo "Secrets FTP manquants. Voir deploy/README.md."
+            exit 1
+          fi
+
+      - name: Envoyer le thème
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          local-dir: ./munokolive-theme/
+          server-dir: ${{ secrets.FTP_THEME_PATH }}/
+          dangerous-clean-slate: false
