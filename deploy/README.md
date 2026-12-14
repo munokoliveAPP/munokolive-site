@@ -1,70 +1,68 @@
-# Mettre le nouveau site sur munokolive.com
+# Déploiement sur munokolive.com
 
-## État actuel (vérifié le 14/12/2026)
+## État actuel (14/12/2026)
 
 | Élément | Valeur |
 | --- | --- |
-| `munokolive.com` | 54.36.209.70 — OVH, Apache 2.4, PHP 8.3, WordPress en ligne |
-| `www.munokolive.com` | 213.186.33.5 — OVH mutualisé |
-| `munokolive.online` | 198.54.125.222 — page de stationnement, pas de site |
+| Domaine | `https://munokolive.com` (apex, HTTPS) |
+| Hébergeur | Coolify `https://coolify.munokolive.com`, serveur `localhost` (54.36.209.70) |
+| Projet Coolify | « MES SITES WEB » |
+| Service Coolify | « Munokolive WordPress » — WordPress + MariaDB 11 |
+| UUID du service | `9zqy2lojaxx7jcmjqgcaubmi` |
+| Volumes | `wordpress-files` (fichiers) et `mariadb-data` (base) |
+| Certificat SSL | Let's Encrypt automatique (Traefik de Coolify) |
+| Thème | `munokolive-theme` (ce dépôt), actif |
+| Extension | Elementor 4.4.3, active |
+| Administrateur | `munokolive` — e-mail `info@munokolive.com` |
+| Ancien site | supprimé le 14/12/2026, après vérification du nouveau |
 
-Le domaine et l'hébergement sont chez OVH. Il faut un accès à cet hébergement
-(panneau OVH, FTP ou SSH) pour remplacer l'ancien site.
+## Ce qui se passe au déploiement
 
-## Avant tout : sauvegarde
+1. Coolify démarre `wordpress:latest` et `mariadb:11`.
+2. Le domaine est posé par la variable `SERVICE_FQDN_WORDPRESS`.
+3. Traefik crée le certificat et redirige HTTP vers HTTPS.
+4. Le thème reste actif : les fichiers sont dans le volume `wordpress-files`.
 
-Ne supprimez rien avant la sauvegarde. Depuis le panneau OVH :
+## Mettre à jour le thème
 
-1. Sauvegarde des fichiers : téléchargez tout le dossier `www` par FTP.
-2. Sauvegarde de la base : phpMyAdmin → base du site → Exporter (SQL).
-3. Gardez les deux fichiers hors du serveur.
+**Solution simple**
 
-## Étapes
+1. Ouvrir <https://munokolive.com/wp-admin/theme-install.php>.
+2. Téléverser `munokolive-theme.zip` (dernière version du dépôt).
+3. WordPress remplace l'ancienne version.
 
-1. **Nouveau WordPress** sur le domaine (dernière version, PHP 8.3).
-2. **Thème** : téléchargez `munokolive-theme.zip` depuis
-   <https://github.com/munokoliveAPP/munokolive-site/releases/latest>,
-   puis Apparence → Thèmes → Ajouter → Téléverser un thème → Activer.
-   À l'activation, le thème crée les 31 pages, les 5 articles, les menus,
-   les images et les coordonnées.
-3. **Administrateur** : utilisateur `munokolive`, e-mail `info@munokolive.com`.
-4. **Elementor** : Extensions → Ajouter → chercher « Elementor » → Installer → Activer.
-5. **Permaliens** : Réglages → Permaliens → « Titre de la publication ».
-6. **HTTPS** : activer le certificat SSL OVH, puis forcer HTTPS.
-7. **Vérification** : ouvrir l'accueil, le contact, une page, et l'éditeur Elementor.
-
-## Avec WP-CLI (si accès SSH)
+**Avec l'API Coolify**
 
 ```bash
-wp core download --locale=fr_FR
-wp config create --dbname=BASE --dbuser=UTILISATEUR --dbpass=MOTDEPASSE --dbhost=localhost
-wp core install \
-  --url=https://munokolive.com \
-  --title=Munokolive \
-  --admin_user=munokolive \
-  --admin_password='MOTDEPASSE_FORT' \
-  --admin_email=info@munokolive.com
-wp theme install munokolive-theme.zip --activate
-wp plugin install elementor --activate
-wp rewrite structure '/%postname%/'
+# Redéployer le service (reprend l'image et les fichiers actuels)
+curl -X POST "https://coolify.munokolive.com/api/v1/deploy?uuid=9zqy2lojaxx7jcmjqgcaubmi" \
+  -H "Authorization: Bearer VOTRE_TOKEN"
 ```
 
-Le thème installe son contenu de démonstration au premier chargement de
-l'administration (`/wp-admin/`).
+## Sauvegarder
 
-## Mise à jour du thème plus tard
+- Base : Coolify → service « Munokolive WordPress » → onglet *Backups*,
+  puis configurer un stockage S3.
+- Fichiers : `wordpress-files` (volume Docker).
 
-Deux solutions :
+## Revenir en arrière
 
-- **Simple** : télécharger le ZIP de la dernière version et le renvoyer par
-  Apparence → Thèmes → Ajouter → Téléverser (WordPress remplace l'ancienne).
-- **Automatique** : dans GitHub → Settings → Secrets and variables → Actions,
-  ajoutez `FTP_SERVER`, `FTP_USERNAME`, `FTP_PASSWORD` et `FTP_THEME_PATH`
-  (par exemple `/www/wp-content/themes/munokolive-theme`). Puis lancez le
-  workflow « Mise en ligne du thème » (onglet Actions → Run workflow).
+- Le service garde le volume `wordpress-files` : renvoyer un ancien ZIP du
+  thème suffit à revenir au design précédent.
+- La base peut être ramenée depuis une sauvegarde.
+
+## Ancien hébergement OVH
+
+L'ancien WordPress (service Coolify « MUNOKOLIVE site web ») a été supprimé.
+`www.munokolive.com` pointe encore vers l'ancien mutualisé OVH
+(`213.186.33.5`). Pour que `www` affiche aussi le nouveau site :
+
+1. Chez OVH, dans la zone DNS : `www` en `CNAME` vers `munokolive.com`.
+2. Dans Coolify, ajouter `https://www.munokolive.com` aux domaines du service.
+3. Redéployer.
 
 ## Sécurité
 
-- Le mot de passe donné dans la conversation est court. Changez-le après la
-  mise en ligne et activez la double authentification.
-- Ne mettez jamais un mot de passe ou un token dans un fichier du dépôt.
+- Changez le mot de passe administrateur après la mise en ligne et activez la
+  double authentification.
+- Ne mettez jamais un mot de passe ou un token dans ce dépôt.

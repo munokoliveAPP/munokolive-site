@@ -1,5 +1,7 @@
 # Munokolive — site WordPress
 
+Site en ligne : <https://munokolive.com> — administrateur `munokolive`.
+
 Thème sur mesure `munokolive-theme` + Elementor.
 Couleurs officielles du logo : bleu `#0A1E82`, jaune `#FFD400`, rouge `#F50505`, orange `#FF5A00`.
 
@@ -16,7 +18,7 @@ La base de données locale vit en mémoire : au redémarrage, le contenu de dém
 
 ## 2. Installer sur un vrai hébergement
 
-Le guide complet pour remplacer l'ancien site et brancher le domaine `munokolive.com` est dans [`deploy/README.md`](deploy/README.md).
+Le guide complet pour remplacer l'ancien site et brancher le domaine `munokolive.com` est dans [`deploy/README.md`](deploy/README.md). Le site tourne sur Coolify, avec WordPress + MariaDB et un certificat automatique.
 
 1. Copier le dossier `munokolive-theme` dans `wp-content/themes/`.
 2. Dans WordPress : **Apparence → Thèmes → Munokolive → Activer**.

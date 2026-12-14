@@ -11,3 +11,6 @@ wp-preview/
 .env
 .DS_Store
 Thumbs.db
+
+# Travail temporaire
+.tmp/
