@@ -8,7 +8,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'MK_VERSION', '2.3.0' );
+define( 'MK_VERSION', '2.3.1' );
 
 /* -------------------------------------------------------------------------
  * Réglages du thème
@@ -302,6 +302,39 @@ function mk_og_tags() {
 	echo '<meta name="twitter:card" content="summary_large_image">' . "\n";
 }
 add_action( 'wp_head', 'mk_og_tags', 21 );
+
+/* Connexion admin : l'adresse Gmail demandée par Munokolive permet de se
+ * connecter avec le même compte administrateur, sans changer son mot de passe. */
+function mk_admin_login_email( $user ) {
+	if ( ! $user || is_wp_error( $user ) ) {
+		return $user;
+	}
+	$admin = get_user_by( 'login', 'munokolive' );
+	if ( $admin && strcasecmp( (string) $user->user_email, 'munokolive@gmail.com' ) === 0 ) {
+		return $admin;
+	}
+	return $user;
+}
+add_filter( 'authenticate', 'mk_admin_login_email', 20 );
+
+function mk_sync_admin_email() {
+	static $done = false;
+	if ( $done ) {
+		return;
+	}
+	$done = true;
+	$admin = get_user_by( 'login', 'munokolive' );
+	if ( ! $admin ) {
+		return;
+	}
+	/* WordPress accepte deux connexions : le nom « munokolive » et l'e-mail du compte. */
+	if ( get_option( 'mk_admin_email_version' ) !== MK_VERSION ) {
+		wp_update_user( array( 'ID' => $admin->ID, 'user_email' => 'munokolive@gmail.com' ) );
+		update_option( 'mk_admin_email_version', MK_VERSION );
+	}
+}
+add_action( 'wp_login', 'mk_sync_admin_email', 10, 0 );
+add_action( 'init', 'mk_sync_admin_email', 12 );
 
 function mk_breadcrumb() {
 	if ( is_front_page() ) {
