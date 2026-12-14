@@ -1,0 +1,111 @@
+<?php
+/**
+ * Pied de page
+ */
+?>
+</main>
+
+<footer class="site-footer">
+	<div class="wrap">
+		<div class="footer-main">
+			<div>
+				<a class="brand brand-plate" href="<?php echo esc_url( home_url( '/' ) ); ?>" aria-label="<?php echo esc_attr( get_bloginfo( 'name' ) ); ?>">
+					<img class="brand-logo" src="<?php echo esc_url( get_template_directory_uri() . '/assets/img/logo.png' ); ?>" alt="<?php echo esc_attr( get_bloginfo( 'name' ) . ' — logo officiel' ); ?>" width="900" height="538" loading="lazy">
+				</a>
+				<p style="margin-top:1.2rem">
+					<?php esc_html_e( 'Munokolive, plateforme internationale qui détecte, rassemble et accompagne les talents et les entreprises.', 'munokolive' ); ?>
+				</p>
+				<div class="footer-contact">
+					<?php if ( mk_option( 'topbar_phone' ) ) : ?>
+						<a href="<?php echo esc_url( mk_phone_href() ); ?>"><?php echo mk_icon( 'phone', 15 ); // phpcs:ignore ?> <?php echo esc_html( mk_option( 'topbar_phone' ) ); ?></a>
+					<?php endif; ?>
+					<?php if ( mk_option( 'topbar_email' ) ) : ?>
+						<a href="mailto:<?php echo esc_attr( mk_option( 'topbar_email' ) ); ?>"><?php echo mk_icon( 'mail', 15 ); // phpcs:ignore ?> <?php echo esc_html( mk_option( 'topbar_email' ) ); ?></a>
+					<?php endif; ?>
+					<?php if ( mk_option( 'topbar_email2' ) ) : ?>
+						<a href="mailto:<?php echo esc_attr( mk_option( 'topbar_email2' ) ); ?>"><?php echo mk_icon( 'mail', 15 ); // phpcs:ignore ?> <?php echo esc_html( mk_option( 'topbar_email2' ) ); ?></a>
+					<?php endif; ?>
+					<?php if ( mk_whatsapp_url() ) : ?>
+						<a href="<?php echo esc_url( mk_whatsapp_url() ); ?>" target="_blank" rel="noopener"><?php echo mk_icon( 'whatsapp', 15 ); // phpcs:ignore ?> <?php esc_html_e( 'WhatsApp', 'munokolive' ); ?></a>
+					<?php endif; ?>
+				</div>
+				<div class="footer-socials"><?php echo mk_social_links(); // phpcs:ignore ?></div>
+			</div>
+
+			<div>
+				<h4><?php esc_html_e( 'Liens rapides', 'munokolive' ); ?></h4>
+				<ul class="footer-links">
+					<li><a href="<?php echo esc_url( mk_page_url( 'qui-sommes-nous' ) ); ?>"><?php esc_html_e( 'Qui sommes-nous', 'munokolive' ); ?></a></li>
+					<li><a href="<?php echo esc_url( mk_page_url( 'notre-vision' ) ); ?>"><?php esc_html_e( 'Notre vision', 'munokolive' ); ?></a></li>
+					<li><a href="<?php echo esc_url( mk_page_url( 'nos-services' ) ); ?>"><?php esc_html_e( 'Nos services', 'munokolive' ); ?></a></li>
+					<li><a href="<?php echo esc_url( mk_page_url( 'rejoindre' ) ); ?>"><?php esc_html_e( 'Rejoindre', 'munokolive' ); ?></a></li>
+					<li><a href="<?php echo esc_url( mk_page_url( 'actualites' ) ); ?>"><?php esc_html_e( 'Actualités', 'munokolive' ); ?></a></li>
+					<li><a href="<?php echo esc_url( mk_page_url( 'contact' ) ); ?>"><?php esc_html_e( 'Contact', 'munokolive' ); ?></a></li>
+				</ul>
+			</div>
+
+			<div>
+				<h4><?php esc_html_e( 'Nos pôles', 'munokolive' ); ?></h4>
+				<ul class="footer-links">
+					<li><a href="<?php echo esc_url( mk_page_url( 'munokolive-music' ) ); ?>">Munokolive Music</a></li>
+					<li><a href="<?php echo esc_url( mk_page_url( 'munokolive-media' ) ); ?>">Munokolive Media</a></li>
+					<li><a href="<?php echo esc_url( mk_page_url( 'munokolive-food' ) ); ?>">Munokolive Food</a></li>
+				</ul>
+				<h4 style="margin-top:1.6rem"><?php esc_html_e( 'Nous trouver', 'munokolive' ); ?></h4>
+				<ul class="footer-links">
+					<li><?php echo mk_icon( 'pin', 14 ); // phpcs:ignore ?> Abidjan, Côte d’Ivoire</li>
+					<li><?php echo mk_icon( 'clock', 14 ); // phpcs:ignore ?> <?php esc_html_e( 'Lun. – Ven., 9h – 17h', 'munokolive' ); ?></li>
+				</ul>
+			</div>
+
+			<div class="footer-news">
+				<h4><?php esc_html_e( 'Newsletter', 'munokolive' ); ?></h4>
+				<p style="max-width:none"><?php esc_html_e( 'Recevez nos actualités et notre message d’encouragement.', 'munokolive' ); ?></p>
+				<?php if ( is_active_sidebar( 'footer-newsletter' ) ) : ?>
+					<?php dynamic_sidebar( 'footer-newsletter' ); ?>
+				<?php else : ?>
+					<form class="newsletter" action="<?php echo esc_url( mk_page_url( 'contact' ) ); ?>" method="get">
+						<input type="email" name="email" placeholder="<?php esc_attr_e( 'Votre e-mail', 'munokolive' ); ?>" aria-label="<?php esc_attr_e( 'Votre e-mail', 'munokolive' ); ?>" required>
+						<button class="btn btn--gold btn--sm" type="submit"><?php esc_html_e( 'Je m’abonne', 'munokolive' ); ?></button>
+					</form>
+					<small><?php esc_html_e( 'Nous respectons votre vie privée. Désinscription à tout moment.', 'munokolive' ); ?></small>
+				<?php endif; ?>
+			</div>
+		</div>
+
+		<div class="footer-bottom">
+			<p style="margin:0">© <?php echo esc_html( gmdate( 'Y' ) ); ?> <?php bloginfo( 'name' ); ?> — <?php esc_html_e( 'Tous droits réservés', 'munokolive' ); ?></p>
+			<nav aria-label="<?php esc_attr_e( 'Pages légales', 'munokolive' ); ?>">
+				<?php
+				if ( has_nav_menu( 'footer' ) ) {
+					wp_nav_menu( array(
+						'theme_location' => 'footer',
+						'container'      => false,
+						'depth'          => 1,
+						'items_wrap'     => '%3$s',
+						'fallback_cb'    => false,
+						'walker'         => new Walker_Nav_Menu(),
+					) );
+				} else {
+					?>
+					<a href="<?php echo esc_url( mk_page_url( 'mentions-legales' ) ); ?>"><?php esc_html_e( 'Mentions légales', 'munokolive' ); ?></a>
+					<a href="<?php echo esc_url( mk_page_url( 'politique-de-confidentialite' ) ); ?>"><?php esc_html_e( 'Politique de confidentialité', 'munokolive' ); ?></a>
+					<a href="<?php echo esc_url( mk_page_url( 'conditions-utilisation' ) ); ?>"><?php esc_html_e( 'Conditions d’utilisation', 'munokolive' ); ?></a>
+					<?php
+				}
+				?>
+			</nav>
+		</div>
+	</div>
+</footer>
+
+<?php if ( mk_whatsapp_url() ) : ?>
+	<a class="wa-float" href="<?php echo esc_url( mk_whatsapp_url() ); ?>" target="_blank" rel="noopener" aria-label="<?php esc_attr_e( 'Écrire sur WhatsApp', 'munokolive' ); ?>">
+		<?php echo mk_icon( 'whatsapp', 22 ); // phpcs:ignore ?>
+		<span><?php esc_html_e( 'WhatsApp', 'munokolive' ); ?></span>
+	</a>
+<?php endif; ?>
+
+<?php wp_footer(); ?>
+</body>
+</html>

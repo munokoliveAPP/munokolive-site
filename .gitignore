@@ -1,0 +1,13 @@
+# Dépendances
+node_modules/
+
+# Captures et prévisualisations locales
+shots/
+wp-preview/
+
+# Fichiers temporaires
+*.log
+*.zip
+.env
+.DS_Store
+Thumbs.db

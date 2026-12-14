@@ -1,0 +1,24 @@
+{
+  "$schema": "https://playground.wordpress.net/blueprint-schema.json",
+  "landingPage": "/",
+  "preferredVersions": { "php": "8.3", "wp": "latest" },
+  "steps": [
+    {
+      "step": "activateTheme",
+      "themeFolderName": "munokolive-theme"
+    },
+    {
+      "step": "setSiteOptions",
+      "options": {
+        "blogname": "Munokolive",
+        "blogdescription": "Vivre de sa passion, bâtir un avenir durable.",
+        "permalink_structure": "/%postname%/"
+      }
+    },
+    {
+      "step": "installPlugin",
+      "pluginData": { "resource": "wordpress.org/plugins", "slug": "elementor" },
+      "options": { "activate": true }
+    }
+  ]
+}

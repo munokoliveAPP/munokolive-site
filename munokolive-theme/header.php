@@ -1,0 +1,111 @@
+<?php
+/**
+ * En-tête du site
+ */
+
+/* Le menu est généré une seule fois, puis réutilisé sur desktop et sur mobile. */
+$mk_menu_html = '';
+if ( has_nav_menu( 'primary' ) ) {
+	ob_start();
+	wp_nav_menu( array(
+		'theme_location' => 'primary',
+		'container'      => false,
+		'depth'          => 3,
+		'fallback_cb'    => false,
+	) );
+	$mk_menu_html = ob_get_clean();
+}
+?><!DOCTYPE html>
+<html <?php language_attributes(); ?>>
+<head>
+	<meta charset="<?php bloginfo( 'charset' ); ?>">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="theme-color" content="#02050F">
+	<link rel="profile" href="https://gmpg.org/xfn/11">
+	<?php wp_head(); ?>
+</head>
+
+<body <?php body_class(); ?>>
+<?php wp_body_open(); ?>
+<div class="mk-progress" aria-hidden="true"></div>
+<a class="skip-link screen-reader-text" href="#content"><?php esc_html_e( 'Aller au contenu', 'munokolive' ); ?></a>
+
+<div class="topbar">
+	<div class="wrap">
+		<div class="topbar-contact">
+			<?php if ( mk_option( 'topbar_phone' ) ) : ?>
+				<a href="<?php echo esc_url( mk_phone_href() ); ?>">
+					<?php echo mk_icon( 'phone', 14 ); // phpcs:ignore ?>
+					<?php echo esc_html( mk_option( 'topbar_phone' ) ); ?>
+				</a>
+			<?php endif; ?>
+			<?php if ( mk_whatsapp_url() ) : ?>
+				<a class="whatsapp-link" href="<?php echo esc_url( mk_whatsapp_url() ); ?>" target="_blank" rel="noopener">
+					<?php echo mk_icon( 'whatsapp', 14 ); // phpcs:ignore ?>
+					WhatsApp
+				</a>
+			<?php endif; ?>
+			<?php if ( mk_option( 'topbar_email' ) ) : ?>
+				<a href="mailto:<?php echo esc_attr( mk_option( 'topbar_email' ) ); ?>">
+					<?php echo mk_icon( 'mail', 14 ); // phpcs:ignore ?>
+					<?php echo esc_html( mk_option( 'topbar_email' ) ); ?>
+				</a>
+			<?php endif; ?>
+			<span class="topbar-text"><?php echo esc_html( mk_option( 'topbar_text' ) ); ?></span>
+		</div>
+		<div class="topbar-contact">
+			<div class="topbar-socials"><?php echo mk_social_links(); // phpcs:ignore ?></div>
+			<div class="lang-switch" aria-label="<?php esc_attr_e( 'Langue', 'munokolive' ); ?>">
+				<a href="<?php echo esc_url( home_url( '/' ) ); ?>" class="active">FR</a>
+				<span>/</span>
+				<span title="<?php esc_attr_e( 'Version anglaise bientôt disponible', 'munokolive' ); ?>">EN</span>
+			</div>
+		</div>
+	</div>
+</div>
+
+<header class="site-header">
+	<div class="wrap header-inner">
+		<?php mk_the_logo(); ?>
+
+		<nav class="primary-nav" aria-label="<?php esc_attr_e( 'Menu principal', 'munokolive' ); ?>">
+			<?php
+			if ( $mk_menu_html ) {
+				echo $mk_menu_html; // phpcs:ignore WordPress.Security.EscapeOutput
+			} else {
+				?>
+				<ul>
+					<li><a href="<?php echo esc_url( home_url( '/' ) ); ?>"><?php esc_html_e( 'Accueil', 'munokolive' ); ?></a></li>
+					<li><a href="<?php echo esc_url( mk_page_url( 'qui-sommes-nous' ) ); ?>"><?php esc_html_e( 'Qui sommes-nous', 'munokolive' ); ?></a></li>
+					<li><a href="<?php echo esc_url( mk_page_url( 'notre-vision' ) ); ?>"><?php esc_html_e( 'Notre vision', 'munokolive' ); ?></a></li>
+					<li><a href="<?php echo esc_url( mk_page_url( 'nos-services' ) ); ?>"><?php esc_html_e( 'Nos services', 'munokolive' ); ?></a></li>
+					<li><a href="<?php echo esc_url( mk_page_url( 'actualites' ) ); ?>"><?php esc_html_e( 'Actualités', 'munokolive' ); ?></a></li>
+				</ul>
+				<?php
+			}
+			?>
+		</nav>
+
+		<div class="header-cta">
+			<a class="btn btn--gold btn--sm" href="<?php echo esc_url( mk_page_url( 'contact' ) ); ?>">
+				<?php echo esc_html( mk_option( 'header_cta_label' ) ); ?>
+			</a>
+			<button class="nav-toggle" aria-expanded="false" aria-controls="nav-drawer" aria-label="<?php esc_attr_e( 'Ouvrir le menu', 'munokolive' ); ?>">
+				<span></span><span></span><span></span>
+			</button>
+		</div>
+	</div>
+
+</header>
+
+<div class="nav-drawer" id="nav-drawer">
+	<nav class="primary-nav" aria-label="<?php esc_attr_e( 'Menu mobile', 'munokolive' ); ?>">
+		<?php echo $mk_menu_html; // phpcs:ignore WordPress.Security.EscapeOutput ?>
+	</nav>
+	<a class="btn btn--gold" href="<?php echo esc_url( mk_page_url( 'contact' ) ); ?>"><?php echo esc_html( mk_option( 'header_cta_label' ) ); ?></a>
+	<?php if ( mk_whatsapp_url() ) : ?>
+		<a class="btn btn--ghost" href="<?php echo esc_url( mk_whatsapp_url() ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'Écrire sur WhatsApp', 'munokolive' ); ?></a>
+	<?php endif; ?>
+</div>
+
+<main id="content">

@@ -1,0 +1,41 @@
+name: Contrôle du thème
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  verifier:
+    name: Syntaxe PHP + ZIP du thème
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+
+      - name: Installer PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+
+      - name: Vérifier la syntaxe de chaque fichier PHP
+        run: |
+          set -e
+          find munokolive-theme -name '*.php' -print0 | xargs -0 -n1 php -l
+          echo "Tous les fichiers PHP sont valides."
+
+      - name: Construire le ZIP installable du thème
+        run: |
+          mkdir -p build
+          cd munokolive-theme/.. && zip -r build/munokolive-theme.zip munokolive-theme \
+            -x '*.DS_Store' -x '*/node_modules/*'
+          ls -lh build/munokolive-theme.zip
+
+      - name: Publier le ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: munokolive-theme
+          path: build/munokolive-theme.zip
+          if-no-files-found: error

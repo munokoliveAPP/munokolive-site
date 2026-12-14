@@ -1,0 +1,303 @@
+<?php
+/**
+ * Munokolive — thème WordPress sur mesure
+ * Music · Media · Food
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+define( 'MK_VERSION', '2.1.1' );
+
+/* -------------------------------------------------------------------------
+ * Réglages du thème
+ * ---------------------------------------------------------------------- */
+function munokolive_setup() {
+	load_theme_textdomain( 'munokolive', get_template_directory() . '/languages' );
+
+	add_theme_support( 'title-tag' );
+	add_theme_support( 'post-thumbnails' );
+	add_theme_support( 'automatic-feed-links' );
+	add_theme_support( 'custom-logo', array(
+		'height'      => 96,
+		'width'       => 360,
+		'flex-height' => true,
+		'flex-width'  => true,
+	) );
+	add_theme_support( 'html5', array( 'search-form', 'comment-form', 'comment-list', 'gallery', 'caption', 'style', 'script' ) );
+	add_theme_support( 'align-wide' );
+	add_theme_support( 'responsive-embeds' );
+	add_theme_support( 'editor-styles' );
+	add_theme_support( 'wp-block-styles' );
+
+	add_image_size( 'mk-card', 720, 480, true );
+	add_image_size( 'mk-wide', 1400, 800, true );
+
+	/* Palette officielle Munokolive (utile pour Gutenberg et Elementor) */
+	add_theme_support( 'editor-color-palette', array(
+		array( 'name' => __( 'Bleu Munokolive', 'munokolive' ), 'slug' => 'mk-blue', 'color' => '#0A1E82' ),
+		array( 'name' => __( 'Jaune Munokolive', 'munokolive' ), 'slug' => 'mk-yellow', 'color' => '#FFD400' ),
+		array( 'name' => __( 'Rouge Munokolive', 'munokolive' ), 'slug' => 'mk-red', 'color' => '#F50505' ),
+		array( 'name' => __( 'Orange Munokolive', 'munokolive' ), 'slug' => 'mk-orange', 'color' => '#FF5A00' ),
+		array( 'name' => __( 'Bleu nuit', 'munokolive' ), 'slug' => 'mk-night', 'color' => '#06102B' ),
+		array( 'name' => __( 'Blanc', 'munokolive' ), 'slug' => 'mk-white', 'color' => '#FFFFFF' ),
+	) );
+
+	register_nav_menus( array(
+		'primary' => __( 'Menu principal', 'munokolive' ),
+		'footer'  => __( 'Pied de page — pages légales', 'munokolive' ),
+	) );
+}
+add_action( 'after_setup_theme', 'munokolive_setup' );
+
+/* -------------------------------------------------------------------------
+ * Styles et scripts
+ * ---------------------------------------------------------------------- */
+function munokolive_assets() {
+	wp_enqueue_style( 'munokolive', get_stylesheet_uri(), array(), MK_VERSION );
+	wp_enqueue_style( 'munokolive-theme', get_template_directory_uri() . '/assets/css/theme.css', array(), MK_VERSION );
+	wp_enqueue_script( 'munokolive', get_template_directory_uri() . '/assets/js/theme.js', array(), MK_VERSION, true );
+	if ( is_singular() && comments_open() && get_option( 'thread_comments' ) ) {
+		wp_enqueue_script( 'comment-reply' );
+	}
+}
+add_action( 'wp_enqueue_scripts', 'munokolive_assets' );
+
+/* -------------------------------------------------------------------------
+ * Valeurs par défaut du thème
+ * ---------------------------------------------------------------------- */
+function mk_defaults() {
+	return array(
+		'topbar_phone'        => '+225 05 84 08 46 12',
+		'topbar_email'        => 'info@munokolive.com',
+		'topbar_email2'       => 'munokolive@gmail.com',
+		'topbar_text'         => __( 'Abidjan, Côte d’Ivoire — plateforme internationale de talents', 'munokolive' ),
+		'social_facebook'     => '',
+		'social_instagram'    => '',
+		'social_youtube'      => '',
+		'social_tiktok'       => '',
+		'social_whatsapp'     => 'https://wa.me/2250584084612',
+		'president_name'      => 'Christian Anisonok',
+		'president_role'      => __( 'Président fondateur de Munokolive', 'munokolive' ),
+		'president_image'     => '',
+		'president_page'      => '',
+		'pole_music_image'    => '',
+		'pole_media_image'    => '',
+		'pole_food_image'     => '',
+		'about_image'         => '',
+		'hero_eyebrow'        => __( 'Music · Media · Food', 'munokolive' ),
+		'hero_title'          => __( 'Vivez de votre passion.', 'munokolive' ),
+		'hero_title_accent'   => __( 'Bâtissez votre avenir.', 'munokolive' ),
+		'hero_text'           => __( 'Munokolive est une plateforme internationale qui détecte, rassemble et accompagne les personnes talentueuses et les entreprises sur le chemin du progrès.', 'munokolive' ),
+		'hero_btn1_label'     => __( 'Rejoindre Munokolive', 'munokolive' ),
+		'hero_btn1_url'       => '',
+		'hero_btn2_label'     => __( 'Découvrir notre vision', 'munokolive' ),
+		'hero_btn2_url'       => '',
+		'hero_image'          => '',
+		'stat1_value'         => '3',
+		'stat1_label'         => __( 'Pôles d’activité', 'munokolive' ),
+		'stat2_value'         => '7',
+		'stat2_label'         => __( 'Valeurs fondatrices', 'munokolive' ),
+		'stat3_value'         => '1',
+		'stat3_label'         => __( 'Vision à long terme', 'munokolive' ),
+		'stat4_value'         => '2036',
+		'stat4_label'         => __( 'Horizon du projet', 'munokolive' ),
+		'header_cta_label'    => __( 'Nous contacter', 'munokolive' ),
+		'president_quote'     => __( 'Notre ambition n’est pas de faire du bruit. C’est de laisser une trace : des jeunes qui vivent de leur passion, des familles qui vivent dignement, une plateforme qui grandit avec les générations.', 'munokolive' ),
+	);
+}
+
+/* Coordonnées : liens téléphone et WhatsApp */
+function mk_phone_href() {
+	return 'tel:' . preg_replace( '/[^0-9+]/', '', mk_option( 'topbar_phone' ) );
+}
+
+function mk_whatsapp_url() {
+	$phone = preg_replace( '/[^0-9]/', '', mk_option( 'topbar_phone' ) );
+	$url   = mk_option( 'social_whatsapp' );
+	if ( $url ) {
+		return $url;
+	}
+	return $phone ? 'https://wa.me/' . $phone : '';
+}
+
+/* Image réglable dans le personnaliseur, sinon image du thème */
+function mk_img( $key, $fallback ) {
+	$value = mk_option( $key );
+	return $value ? $value : get_template_directory_uri() . '/assets/img/' . $fallback;
+}
+
+function mk_option( $key ) {
+	$defaults = mk_defaults();
+	$default  = isset( $defaults[ $key ] ) ? $defaults[ $key ] : '';
+	return get_theme_mod( $key, $default );
+}
+
+/* -------------------------------------------------------------------------
+ * Icônes SVG
+ * ---------------------------------------------------------------------- */
+function mk_icon( $name, $size = 18 ) {
+	$icons = array(
+		'phone'     => '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/>',
+		'mail'      => '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/>',
+		'pin'       => '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/>',
+		'facebook'  => '<path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/>',
+		'instagram' => '<rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1"/>',
+		'youtube'   => '<path d="M22.5 6.4a2.8 2.8 0 0 0-2-2C18.8 4 12 4 12 4s-6.8 0-8.5.4a2.8 2.8 0 0 0-2 2A29 29 0 0 0 1 12a29 29 0 0 0 .5 5.6 2.8 2.8 0 0 0 2 2C5.2 20 12 20 12 20s6.8 0 8.5-.4a2.8 2.8 0 0 0 2-2A29 29 0 0 0 23 12a29 29 0 0 0-.5-5.6z"/><path d="m10 15 5-3-5-3z"/>',
+		'tiktok'    => '<path d="M16 3v9.5a4.5 4.5 0 1 1-4-4.5"/><path d="M16 3a5 5 0 0 0 5 5"/>',
+		'whatsapp'  => '<path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 21l2.2-5.2A8.5 8.5 0 1 1 21 11.5z"/>',
+		'arrow'     => '<path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>',
+		'music'     => '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+		'camera'    => '<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>',
+		'food'      => '<path d="M4 3v8a2 2 0 0 0 4 0V3"/><path d="M6 11v10"/><path d="M18 3c-2 0-3 2-3 5s1 4 3 4 3-1 3-4-1-5-3-5z"/><path d="M18 12v9"/>',
+		'check'     => '<path d="m20 6-11 11-5-5"/>',
+		'clock'     => '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+		'spark'     => '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18"/>',
+	);
+	if ( ! isset( $icons[ $name ] ) ) {
+		return '';
+	}
+	return '<svg viewBox="0 0 24 24" width="' . esc_attr( $size ) . '" height="' . esc_attr( $size ) . '" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . $icons[ $name ] . '</svg>';
+}
+
+/* -------------------------------------------------------------------------
+ * Helpers
+ * ---------------------------------------------------------------------- */
+function mk_page_url( $slug ) {
+	$page = get_page_by_path( $slug );
+	return $page ? get_permalink( $page ) : home_url( '/' );
+}
+
+function mk_page( $slug ) {
+	$page = get_page_by_path( $slug );
+	return ( $page && 'publish' === $page->post_status ) ? $page : null;
+}
+
+function mk_hero_image() {
+	$custom = mk_option( 'hero_image' );
+	if ( $custom ) {
+		return $custom;
+	}
+	return get_template_directory_uri() . '/assets/img/hero.jpg';
+}
+
+function mk_site_initials() {
+	$name = get_bloginfo( 'name' );
+	return strtoupper( mb_substr( trim( $name ), 0, 1 ) );
+}
+
+/* Logo officiel, toujours dans ses couleurs d’origine (posé sur une plaque claire). */
+function mk_logo_url( $full = false ) {
+	$logo_id = (int) get_theme_mod( 'custom_logo' );
+	if ( $logo_id ) {
+		$url = wp_get_attachment_image_url( $logo_id, 'full' );
+		if ( $url ) {
+			return $url;
+		}
+	}
+	return get_template_directory_uri() . '/assets/img/' . ( $full ? 'logo.png' : 'logo-header.png' );
+}
+
+function mk_the_logo() {
+	?>
+	<a class="brand brand-plate" href="<?php echo esc_url( home_url( '/' ) ); ?>" aria-label="<?php echo esc_attr( get_bloginfo( 'name' ) ); ?>">
+		<img class="brand-logo" src="<?php echo esc_url( mk_logo_url() ); ?>" alt="<?php echo esc_attr( get_bloginfo( 'name' ) . ' — logo officiel' ); ?>" width="900" height="370">
+	</a>
+	<?php
+}
+
+/* Logo en couleur, pour les fonds clairs */
+function mk_logo_color_url() {
+	return get_template_directory_uri() . '/assets/img/logo.png';
+}
+
+function mk_social_links() {
+	$networks = array(
+		'facebook'  => 'Facebook',
+		'instagram' => 'Instagram',
+		'youtube'   => 'YouTube',
+		'tiktok'    => 'TikTok',
+		'whatsapp'  => 'WhatsApp',
+	);
+	$out = '';
+	foreach ( $networks as $key => $label ) {
+		$url = mk_option( 'social_' . $key );
+		if ( $url ) {
+			$out .= '<a href="' . esc_url( $url ) . '" target="_blank" rel="noopener" aria-label="' . esc_attr( $label ) . '">' . mk_icon( $key, 15 ) . '</a>';
+		}
+	}
+	return $out;
+}
+
+function mk_breadcrumb() {
+	if ( is_front_page() ) {
+		return;
+	}
+	echo '<nav class="breadcrumb" aria-label="' . esc_attr__( 'Fil d’Ariane', 'munokolive' ) . '">';
+	echo '<a href="' . esc_url( home_url( '/' ) ) . '">' . esc_html__( 'Accueil', 'munokolive' ) . '</a>';
+	echo '<span class="sep">/</span>';
+	if ( is_singular( 'post' ) ) {
+		$cat = get_the_category();
+		if ( $cat ) {
+			echo '<a href="' . esc_url( get_category_link( $cat[0]->term_id ) ) . '">' . esc_html( $cat[0]->name ) . '</a><span class="sep">/</span>';
+		}
+		echo '<span>' . esc_html( get_the_title() ) . '</span>';
+	} elseif ( is_page() ) {
+		$parents = array_reverse( get_post_ancestors( get_the_ID() ) );
+		foreach ( $parents as $parent ) {
+			echo '<a href="' . esc_url( get_permalink( $parent ) ) . '">' . esc_html( get_the_title( $parent ) ) . '</a><span class="sep">/</span>';
+		}
+		echo '<span>' . esc_html( get_the_title() ) . '</span>';
+	} elseif ( is_archive() ) {
+		echo '<span>' . esc_html( get_the_archive_title() ) . '</span>';
+	} elseif ( is_search() ) {
+		echo '<span>' . esc_html__( 'Recherche', 'munokolive' ) . '</span>';
+	}
+	echo '</nav>';
+}
+
+/* -------------------------------------------------------------------------
+ * Extraits
+ * ---------------------------------------------------------------------- */
+function mk_excerpt_length() {
+	return 24;
+}
+add_filter( 'excerpt_length', 'mk_excerpt_length', 999 );
+
+function mk_excerpt_more() {
+	return '…';
+}
+add_filter( 'excerpt_more', 'mk_excerpt_more' );
+
+/* -------------------------------------------------------------------------
+ * Widgets
+ * ---------------------------------------------------------------------- */
+function munokolive_widgets() {
+	register_sidebar( array(
+		'name'          => __( 'Pied de page — newsletter', 'munokolive' ),
+		'id'            => 'footer-newsletter',
+		'description'   => __( 'Déposez ici un formulaire (MailPoet, Brevo…) ou un texte.', 'munokolive' ),
+		'before_widget' => '<div id="%1$s" class="widget %2$s">',
+		'after_widget'  => '</div>',
+		'before_title'  => '<h4 class="widget-title">',
+		'after_title'   => '</h4>',
+	) );
+}
+add_action( 'widgets_init', 'munokolive_widgets' );
+
+/* -------------------------------------------------------------------------
+ * Réglages de lecture : page d'accueil = front-page.php
+ * ---------------------------------------------------------------------- */
+add_post_type_support( 'page', 'excerpt' );
+
+function mk_blog_label() {
+	return __( 'Actualités', 'munokolive' );
+}
+
+/* -------------------------------------------------------------------------
+ * Contenu de démonstration (créé à l'activation du thème)
+ * ---------------------------------------------------------------------- */
+require get_template_directory() . '/inc/customizer.php';
+require get_template_directory() . '/inc/contact-form.php';
+require get_template_directory() . '/inc/demo-content.php';
