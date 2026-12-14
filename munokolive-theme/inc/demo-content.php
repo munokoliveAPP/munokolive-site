@@ -301,8 +301,8 @@ HTML,
 		set_theme_mod( 'nav_menu_locations', $locations );
 	}
 
-	/* Logo officiel (couleurs d’origine) et portraits */
-	$logo = mk_import_theme_image( 'logo-header.png', 'Logo Munokolive' );
+	/* Logo officiel et portraits */
+	$logo = mk_import_theme_image( 'logo-light.png', 'Logo Munokolive (en-tête)' );
 	if ( $logo ) {
 		set_theme_mod( 'custom_logo', $logo );
 	}
@@ -537,7 +537,7 @@ function mk_upgrade_branding() {
 		return;
 	}
 	require_once ABSPATH . 'wp-admin/includes/image.php';
-	$logo = mk_refresh_theme_image( 'logo-header.png' );
+	$logo = mk_refresh_theme_image( 'logo-light.png' );
 	if ( $logo ) {
 		set_theme_mod( 'custom_logo', $logo );
 	}

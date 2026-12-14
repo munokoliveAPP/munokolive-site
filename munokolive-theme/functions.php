@@ -8,7 +8,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'MK_VERSION', '2.1.1' );
+define( 'MK_VERSION', '2.2.0' );
 
 /* -------------------------------------------------------------------------
  * Réglages du thème
@@ -196,13 +196,13 @@ function mk_logo_url( $full = false ) {
 			return $url;
 		}
 	}
-	return get_template_directory_uri() . '/assets/img/' . ( $full ? 'logo.png' : 'logo-header.png' );
+	return get_template_directory_uri() . '/assets/img/' . ( $full ? 'logo.png' : 'logo-light.png' );
 }
 
 function mk_the_logo() {
 	?>
-	<a class="brand brand-plate" href="<?php echo esc_url( home_url( '/' ) ); ?>" aria-label="<?php echo esc_attr( get_bloginfo( 'name' ) ); ?>">
-		<img class="brand-logo" src="<?php echo esc_url( mk_logo_url() ); ?>" alt="<?php echo esc_attr( get_bloginfo( 'name' ) . ' — logo officiel' ); ?>" width="900" height="370">
+	<a class="brand" href="<?php echo esc_url( home_url( '/' ) ); ?>" aria-label="<?php echo esc_attr( get_bloginfo( 'name' ) ); ?>">
+		<img class="brand-logo" src="<?php echo esc_url( mk_logo_url() ); ?>" alt="<?php echo esc_attr( get_bloginfo( 'name' ) . ' — logo officiel' ); ?>" width="900" height="538">
 	</a>
 	<?php
 }
