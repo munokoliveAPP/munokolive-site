@@ -23,6 +23,7 @@ function munokolive_customize_register( $wp_customize ) {
 		'topbar_email2'   => __( 'E-mail secondaire', 'munokolive' ),
 		'topbar_text'     => __( 'Texte de la barre du haut', 'munokolive' ),
 		'header_cta_label'=> __( 'Texte du bouton d’en-tête', 'munokolive' ),
+		'whatsapp_message'=> __( 'Message WhatsApp pré-rempli', 'munokolive' ),
 	);
 
 	foreach ( $fields as $key => $label ) {
@@ -43,7 +44,7 @@ function munokolive_customize_register( $wp_customize ) {
 		'priority' => 26,
 	) );
 
-		foreach ( array( 'facebook', 'instagram', 'youtube', 'tiktok', 'whatsapp' ) as $network ) {
+		foreach ( array( 'facebook', 'instagram', 'youtube', 'tiktok', 'linkedin', 'whatsapp' ) as $network ) {
 		$key = 'social_' . $network;
 		$wp_customize->add_setting( $key, array(
 			'default'           => mk_defaults()[ $key ],

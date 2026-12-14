@@ -8,7 +8,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'MK_VERSION', '2.2.0' );
+define( 'MK_VERSION', '2.3.0' );
 
 /* -------------------------------------------------------------------------
  * Réglages du thème
@@ -73,11 +73,13 @@ function mk_defaults() {
 		'topbar_email'        => 'info@munokolive.com',
 		'topbar_email2'       => 'munokolive@gmail.com',
 		'topbar_text'         => __( 'Abidjan, Côte d’Ivoire — plateforme internationale de talents', 'munokolive' ),
-		'social_facebook'     => '',
+		'social_facebook'     => 'https://www.facebook.com/munokolive/',
 		'social_instagram'    => '',
-		'social_youtube'      => '',
-		'social_tiktok'       => '',
+		'social_youtube'      => 'https://www.youtube.com/@Munokolive',
+		'social_tiktok'       => 'https://www.tiktok.com/@munokolive.com',
+		'social_linkedin'     => 'https://www.linkedin.com/company/munokolive/',
 		'social_whatsapp'     => 'https://wa.me/2250584084612',
+		'whatsapp_message'    => __( 'Bonjour Munokolive, je vous écris depuis votre site munokolive.com. Je souhaite vous contacter.', 'munokolive' ),
 		'president_name'      => 'Christian Anisonok',
 		'president_role'      => __( 'Président fondateur de Munokolive', 'munokolive' ),
 		'president_image'     => '',
@@ -113,13 +115,20 @@ function mk_phone_href() {
 	return 'tel:' . preg_replace( '/[^0-9+]/', '', mk_option( 'topbar_phone' ) );
 }
 
-function mk_whatsapp_url() {
+function mk_whatsapp_url( $message = '' ) {
 	$phone = preg_replace( '/[^0-9]/', '', mk_option( 'topbar_phone' ) );
 	$url   = mk_option( 'social_whatsapp' );
-	if ( $url ) {
-		return $url;
+	if ( $url && preg_match( '/\d{8,}/', $url, $m ) ) {
+		$phone = $m[0];
 	}
-	return $phone ? 'https://wa.me/' . $phone : '';
+	if ( ! $phone ) {
+		return '';
+	}
+	/* wa.me ouvre directement la discussion : l’application si elle est
+	 * installée, sinon WhatsApp Web dans le navigateur, sans téléchargement. */
+	$msg = $message ? $message : mk_option( 'whatsapp_message' );
+	$base = 'https://wa.me/' . $phone;
+	return $msg ? $base . '?text=' . rawurlencode( $msg ) : $base;
 }
 
 /* Image réglable dans le personnaliseur, sinon image du thème */
@@ -146,6 +155,7 @@ function mk_icon( $name, $size = 18 ) {
 		'instagram' => '<rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1"/>',
 		'youtube'   => '<path d="M22.5 6.4a2.8 2.8 0 0 0-2-2C18.8 4 12 4 12 4s-6.8 0-8.5.4a2.8 2.8 0 0 0-2 2A29 29 0 0 0 1 12a29 29 0 0 0 .5 5.6 2.8 2.8 0 0 0 2 2C5.2 20 12 20 12 20s6.8 0 8.5-.4a2.8 2.8 0 0 0 2-2A29 29 0 0 0 23 12a29 29 0 0 0-.5-5.6z"/><path d="m10 15 5-3-5-3z"/>',
 		'tiktok'    => '<path d="M16 3v9.5a4.5 4.5 0 1 1-4-4.5"/><path d="M16 3a5 5 0 0 0 5 5"/>',
+		'linkedin'  => '<path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-4 0v7h-4v-13h4v2a6 6 0 0 1 2-2z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/>',
 		'whatsapp'  => '<path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 21l2.2-5.2A8.5 8.5 0 1 1 21 11.5z"/>',
 		'arrow'     => '<path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>',
 		'music'     => '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
@@ -212,23 +222,86 @@ function mk_logo_color_url() {
 	return get_template_directory_uri() . '/assets/img/logo.png';
 }
 
-function mk_social_links() {
-	$networks = array(
-		'facebook'  => 'Facebook',
-		'instagram' => 'Instagram',
-		'youtube'   => 'YouTube',
-		'tiktok'    => 'TikTok',
-		'whatsapp'  => 'WhatsApp',
+function mk_social_networks() {
+	return array(
+		'facebook'  => array( __( 'Facebook', 'munokolive' ), 'facebook.com/munokolive' ),
+		'youtube'   => array( __( 'YouTube', 'munokolive' ), 'youtube.com/@Munokolive' ),
+		'tiktok'    => array( __( 'TikTok', 'munokolive' ), 'tiktok.com/@munokolive.com' ),
+		'linkedin'  => array( __( 'LinkedIn', 'munokolive' ), 'linkedin.com/company/munokolive' ),
+		'whatsapp'  => array( __( 'WhatsApp', 'munokolive' ), '+225 05 84 08 46 12' ),
+		'instagram' => array( __( 'Instagram', 'munokolive' ), '' ),
 	);
+}
+
+function mk_social_url( $key ) {
+	if ( 'whatsapp' === $key ) {
+		return mk_whatsapp_url();
+	}
+	$url = mk_option( 'social_' . $key );
+	if ( ! $url ) {
+		$defaults = mk_defaults();
+		$url      = isset( $defaults[ 'social_' . $key ] ) ? $defaults[ 'social_' . $key ] : '';
+	}
+	return $url;
+}
+
+function mk_social_links() {
 	$out = '';
-	foreach ( $networks as $key => $label ) {
-		$url = mk_option( 'social_' . $key );
+	foreach ( mk_social_networks() as $key => $data ) {
+		$url = mk_social_url( $key );
 		if ( $url ) {
-			$out .= '<a href="' . esc_url( $url ) . '" target="_blank" rel="noopener" aria-label="' . esc_attr( $label ) . '">' . mk_icon( $key, 15 ) . '</a>';
+			$out .= '<a class="soc soc--' . esc_attr( $key ) . '" href="' . esc_url( $url ) . '" target="_blank" rel="noopener" aria-label="' . esc_attr( $data[0] ) . '">' . mk_icon( $key, 15 ) . '</a>';
 		}
 	}
 	return $out;
 }
+
+/* Données structurées : aide Google à relier le site aux réseaux officiels */
+function mk_json_ld() {
+	$same_as = array();
+	foreach ( array_keys( mk_social_networks() ) as $key ) {
+		if ( 'whatsapp' !== $key && mk_social_url( $key ) ) {
+			$same_as[] = mk_social_url( $key );
+		}
+	}
+	$data = array(
+		'@context'    => 'https://schema.org',
+		'@type'       => 'Organization',
+		'name'        => get_bloginfo( 'name' ),
+		'url'         => home_url( '/' ),
+		'logo'        => mk_logo_color_url(),
+		'email'       => mk_option( 'topbar_email' ),
+		'telephone'   => mk_phone_href(),
+		'sameAs'      => $same_as,
+		'contactPoint' => array(
+			'@type' => 'ContactPoint',
+			'telephone' => preg_replace( '/[^0-9+]/', '', mk_option( 'topbar_phone' ) ),
+			'contactType' => 'customer service',
+			'areaServed' => 'CI',
+			'availableLanguage' => array( 'fr' ),
+		),
+	);
+	echo '<script type="application/ld+json">' . wp_json_encode( $data ) . '</script>' . "\n";
+}
+add_action( 'wp_head', 'mk_json_ld', 20 );
+
+/* Partage social propre (Open Graph) quand un visiteur colle le lien */
+function mk_og_tags() {
+	$title = wp_get_document_title();
+	$desc  = get_bloginfo( 'description' );
+	if ( is_singular() ) {
+		$title = get_the_title();
+		$desc  = has_excerpt() ? get_the_excerpt() : $desc;
+	}
+	echo '<meta property="og:type" content="website">' . "\n";
+	echo '<meta property="og:site_name" content="' . esc_attr( get_bloginfo( 'name' ) ) . '">' . "\n";
+	echo '<meta property="og:title" content="' . esc_attr( $title ) . '">' . "\n";
+	echo '<meta property="og:description" content="' . esc_attr( $desc ) . '">' . "\n";
+	echo '<meta property="og:url" content="' . esc_url( home_url( add_query_arg( null, null ) ) ) . '">' . "\n";
+	echo '<meta property="og:image" content="' . esc_url( mk_logo_color_url() ) . '">' . "\n";
+	echo '<meta name="twitter:card" content="summary_large_image">' . "\n";
+}
+add_action( 'wp_head', 'mk_og_tags', 21 );
 
 function mk_breadcrumb() {
 	if ( is_front_page() ) {

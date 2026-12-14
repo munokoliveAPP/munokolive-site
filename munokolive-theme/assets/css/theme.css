@@ -817,3 +817,82 @@ img,svg,video,iframe{max-width:100%}
   .header-cta .btn{padding:.6rem .8rem;font-size:.72rem}
   .site-header .brand-logo{max-height:46px}
 }
+
+/* ==========================================================================
+   V3 — RÉSEAUX SOCIAUX + WHATSAPP DIRECT
+   Couleurs de marque par réseau, cartes cliquables, bouton WhatsApp mis
+   en avant. wa.me ouvre la discussion (application ou WhatsApp Web).
+   ========================================================================== */
+.soc{transition:transform .25s var(--ease),background .25s,border-color .25s,color .25s}
+.soc--facebook:hover{background:#1877F2 !important;border-color:#1877F2 !important;color:#fff !important}
+.soc--youtube:hover{background:#FF0033 !important;border-color:#FF0033 !important;color:#fff !important}
+.soc--tiktok:hover{background:#111 !important;border-color:#25F4EE !important;color:#FE2C55 !important;box-shadow:2px 2px 0 #25F4EE,-2px -2px 0 #FE2C55}
+.soc--linkedin:hover{background:#0A66C2 !important;border-color:#0A66C2 !important;color:#fff !important}
+.soc--whatsapp:hover{background:#25D366 !important;border-color:#25D366 !important;color:#fff !important}
+.soc--instagram:hover{background:linear-gradient(135deg,#F58529,#DD2A7B,#8134AF) !important;border-color:transparent !important;color:#fff !important}
+.topbar-socials .soc:hover{transform:translateY(-2px) scale(1.08)}
+.footer-socials .soc:hover{transform:translateY(-3px) scale(1.07)}
+.footer-socials{gap:.65rem;flex-wrap:wrap}
+.footer-socials .soc{width:42px;height:42px}
+.footer-socials .soc svg{width:18px;height:18px}
+.footer-social-note{margin:.8rem 0 0 !important;font-size:.78rem;letter-spacing:.06em;color:rgba(255,255,255,.45) !important}
+.btn--whatsapp{
+  margin-top:1.1rem;background:linear-gradient(135deg,#25D366,#128C4B);color:#fff !important;
+  box-shadow:0 16px 36px -16px rgba(18,140,75,.9);
+}
+.btn--whatsapp:hover{transform:translateY(-2px);box-shadow:0 22px 44px -16px rgba(18,140,75,1)}
+.btn--whatsapp svg{flex-shrink:0}
+
+/* Héros : ligne « Suivez Munokolive » */
+.hero-socials{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;margin-top:1.9rem}
+.hero-socials>span{font-size:.72rem;font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:rgba(255,255,255,.6)}
+.hero-socials .soc{
+  width:40px;height:40px;border-radius:50%;display:grid;place-items:center;
+  border:1px solid rgba(255,255,255,.28);color:#fff;background:rgba(255,255,255,.06);
+  backdrop-filter:blur(6px);
+}
+.hero-socials .soc:hover{transform:translateY(-3px) scale(1.08)}
+.hero-socials svg{width:17px;height:17px}
+
+/* Section « Suivez Munokolive partout » */
+.social-band{background:linear-gradient(180deg,var(--paper),var(--cream))}
+.center-eyebrow{justify-content:center}
+.social-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1.1rem;max-width:980px;margin-inline:auto}
+.social-card{
+  display:flex;align-items:center;gap:1rem;padding:1.15rem 1.3rem;border-radius:18px;
+  background:#fff;border:1px solid var(--line);position:relative;overflow:hidden;
+  transition:transform .3s var(--ease),box-shadow .3s var(--ease),border-color .3s;
+}
+.social-card::before{content:"";position:absolute;inset:0;background:var(--soc,#FFD400);opacity:0;transition:opacity .3s}
+.social-card:hover{transform:translateY(-4px);box-shadow:var(--shadow);border-color:transparent}
+.social-card:hover::before{opacity:.08}
+.social-card-icon{
+  width:52px;height:52px;border-radius:15px;display:grid;place-items:center;flex-shrink:0;
+  background:var(--soc,#0A1E82);color:#fff;position:relative;z-index:1;
+  box-shadow:0 12px 26px -12px var(--soc,#0A1E82);
+}
+.social-card-body{display:flex;flex-direction:column;min-width:0;position:relative;z-index:1}
+.social-card-body strong{font-family:var(--font-display);font-size:1.05rem;color:var(--navy)}
+.social-card-body small{font-size:.8rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.social-card-go{margin-left:auto;display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--navy);position:relative;z-index:1;white-space:nowrap}
+.social-card-go svg{transition:transform .25s var(--ease)}
+.social-card:hover .social-card-go svg{transform:translateX(3px)}
+.soc-card--facebook{--soc:#1877F2}
+.soc-card--youtube{--soc:#FF0033}
+.soc-card--tiktok{--soc:#111111}
+.soc-card--linkedin{--soc:#0A66C2}
+.soc-card--whatsapp{--soc:#128C4B}
+.soc-card--instagram{--soc:#DD2A7B}
+@media (max-width:620px){
+  .social-grid{grid-template-columns:1fr}
+  .hero-socials{margin-top:1.5rem}
+  .footer-socials .soc{width:44px;height:44px}
+}
+
+/* Bouton WhatsApp flottant : pulsation douce + libellé qui invite à écrire */
+.wa-float::before{
+  content:"";position:absolute;inset:-4px;border-radius:999px;z-index:-1;
+  border:2px solid rgba(37,211,102,.65);animation:waPulse 2.2s ease-out infinite;
+}
+@keyframes waPulse{0%{transform:scale(1);opacity:.9}70%{transform:scale(1.12);opacity:0}100%{transform:scale(1.12);opacity:0}}
+@media (prefers-reduced-motion:reduce){.wa-float::before{animation:none}}

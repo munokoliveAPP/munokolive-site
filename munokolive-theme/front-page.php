@@ -25,6 +25,10 @@ $btn2     = mk_option( 'hero_btn2_url' ) ? mk_option( 'hero_btn2_url' ) : mk_pag
 				<a class="btn btn--gold" href="<?php echo esc_url( $btn1 ); ?>"><?php echo esc_html( mk_option( 'hero_btn1_label' ) ); ?></a>
 				<a class="btn btn--ghost" href="<?php echo esc_url( $btn2 ); ?>"><?php echo esc_html( mk_option( 'hero_btn2_label' ) ); ?></a>
 			</div>
+			<div class="hero-socials" data-reveal data-delay="280">
+				<span><?php esc_html_e( 'Suivez Munokolive', 'munokolive' ); ?></span>
+				<?php echo mk_social_links(); // phpcs:ignore ?>
+			</div>
 
 			<div class="hero-meta" data-reveal data-delay="320">
 				<?php for ( $i = 1; $i <= 4; $i++ ) : ?>
@@ -283,6 +287,32 @@ if ( $latest->have_posts() ) :
 	<?php
 endif;
 ?>
+
+<!-- Réseaux sociaux -->
+<section class="section social-band">
+	<div class="wrap">
+		<div class="section-head center">
+			<span class="eyebrow center-eyebrow"><?php esc_html_e( 'Communauté', 'munokolive' ); ?></span>
+			<h2><?php esc_html_e( 'Suivez Munokolive partout', 'munokolive' ); ?></h2>
+			<p class="lead"><?php esc_html_e( 'Vidéos, coulisses, concerts et saveurs : rejoignez la famille sur vos plateformes préférées, et écrivez-nous directement sur WhatsApp.', 'munokolive' ); ?></p>
+		</div>
+		<div class="social-grid" data-reveal>
+			<?php foreach ( mk_social_networks() as $net_key => $net_data ) : ?>
+				<?php $net_url = mk_social_url( $net_key ); ?>
+				<?php if ( $net_url ) : ?>
+					<a class="social-card soc-card--<?php echo esc_attr( $net_key ); ?>" href="<?php echo esc_url( $net_url ); ?>" target="_blank" rel="noopener">
+						<span class="social-card-icon"><?php echo mk_icon( $net_key, 26 ); // phpcs:ignore ?></span>
+						<span class="social-card-body">
+							<strong><?php echo esc_html( $net_data[0] ); ?></strong>
+							<small><?php echo esc_html( $net_data[1] ); ?></small>
+						</span>
+						<span class="social-card-go"><?php esc_html_e( 'Suivre', 'munokolive' ); ?> <?php echo mk_icon( 'arrow', 15 ); // phpcs:ignore ?></span>
+					</a>
+				<?php endif; ?>
+			<?php endforeach; ?>
+		</div>
+	</div>
+</section>
 
 <!-- Appel à l'action -->
 <section class="cta-band">

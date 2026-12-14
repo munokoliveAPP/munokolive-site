@@ -29,7 +29,12 @@
 						<a href="<?php echo esc_url( mk_whatsapp_url() ); ?>" target="_blank" rel="noopener"><?php echo mk_icon( 'whatsapp', 15 ); // phpcs:ignore ?> <?php esc_html_e( 'WhatsApp', 'munokolive' ); ?></a>
 					<?php endif; ?>
 				</div>
+				<h4><?php esc_html_e( 'Suivez-nous', 'munokolive' ); ?></h4>
 				<div class="footer-socials"><?php echo mk_social_links(); // phpcs:ignore ?></div>
+				<p class="footer-social-note"><?php esc_html_e( 'Facebook · YouTube · TikTok · LinkedIn · WhatsApp', 'munokolive' ); ?></p>
+				<?php if ( mk_whatsapp_url() ) : ?>
+					<a class="btn btn--whatsapp" href="<?php echo esc_url( mk_whatsapp_url() ); ?>" target="_blank" rel="noopener"><?php echo mk_icon( 'whatsapp', 18 ); // phpcs:ignore ?> <?php esc_html_e( 'Écrire à Munokolive sur WhatsApp', 'munokolive' ); ?></a>
+				<?php endif; ?>
 			</div>
 
 			<div>
