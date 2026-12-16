@@ -8,7 +8,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'MK_VERSION', '2.5.0' );
+define( 'MK_VERSION', '2.5.1' );
 
 /* -------------------------------------------------------------------------
  * Réglages du thème
@@ -217,10 +217,10 @@ function mk_faq_schema() {
 		foreach ( $m as $row ) {
 			$items[] = array(
 				'@type'          => 'Question',
-				'name'           => wp_strip_all_tags( $row[1] ),
+				'name'           => mk_translate_text( wp_strip_all_tags( $row[1] ) ),
 				'acceptedAnswer' => array(
 					'@type' => 'Answer',
-					'text'  => wp_strip_all_tags( $row[2] ),
+					'text'  => mk_translate_text( wp_strip_all_tags( $row[2] ) ),
 				),
 			);
 		}
