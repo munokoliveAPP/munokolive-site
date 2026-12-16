@@ -168,6 +168,10 @@
       if (/linkedin\.com\/company\//i.test(href)) {
         return 'linkedin://company/' + href.replace(/.*linkedin\.com\/company\//i, '').replace(/[\/?#].*$/, '');
       }
+      if (/tiktok\.com\/@/i.test(href)) {
+        var user = href.replace(/.*tiktok\.com\/@/i, '').replace(/[\/?#].*$/, '');
+        return 'snssdk1233://user/profile/@' + user;
+      }
       return '';
     };
     document.addEventListener('click', function (e) {
