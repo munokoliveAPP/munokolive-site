@@ -240,7 +240,7 @@ HTML,
 				'notre-vision'    => array( 'planning-vision', 'etat-esprit-entrepreneurial' ),
 				'nos-services'    => array( 'munokolive-music', 'munokolive-media', 'munokolive-food' ),
 				'nos-actions'     => array( 'actions-sociales', 'projets-realisations', 'partenaires-reseaux' ),
-				'rejoindre'       => array( 'devenir-membre', 'talents-artistes', 'entreprises-partenaires', 'faire-un-don' ),
+				'rejoindre'       => array( 'devenir-membre', 'talents-artistes', 'entreprises-partenaires', 'faire-un-don', 'tchat' ),
 				'actualites'      => array( 'evenements', 'galerie' ),
 			);
 
@@ -367,7 +367,7 @@ function mk_menu_structure() {
 		'notre-vision'    => array( 'planning-vision', 'etat-esprit-entrepreneurial' ),
 		'nos-services'    => array( 'munokolive-music', 'munokolive-media', 'munokolive-food' ),
 		'nos-actions'     => array( 'actions-sociales', 'projets-realisations', 'partenaires-reseaux' ),
-		'rejoindre'       => array( 'devenir-membre', 'talents-artistes', 'entreprises-partenaires', 'faire-un-don' ),
+		'rejoindre'       => array( 'devenir-membre', 'talents-artistes', 'entreprises-partenaires', 'faire-un-don', 'tchat' ),
 		'actualites'      => array( 'evenements', 'galerie' ),
 		'contact'         => array(),
 	);

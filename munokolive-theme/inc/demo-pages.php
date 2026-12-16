@@ -510,5 +510,16 @@ HTML,
 HTML,
 	);
 
+	/* ------------------------------------------------------------------ */
+	$pages[] = array(
+		'slug'    => 'tchat',
+		'title'   => 'Tchat membres',
+		'excerpt' => 'Espace de discussion en temps réel pour les membres inscrits.',
+		'content' => <<<'HTML'
+<p class="entry-lead">Bienvenue dans l’espace tchat de Munokolive. Inscrivez-vous ou connectez-vous pour discuter en temps réel avec les autres membres, par catégorie : musiciens, chantres, hommes de Dieu et partenaires.</p>
+[mk_chat]
+HTML,
+	);
+
 	return $pages;
 }
