@@ -8,7 +8,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'MK_VERSION', '2.3.1' );
+define( 'MK_VERSION', '2.3.2' );
 
 /* -------------------------------------------------------------------------
  * Réglages du thème
@@ -72,7 +72,7 @@ function mk_defaults() {
 		'topbar_phone'        => '+225 05 84 08 46 12',
 		'topbar_email'        => 'info@munokolive.com',
 		'topbar_email2'       => 'munokolive@gmail.com',
-		'topbar_text'         => __( 'Abidjan, Côte d’Ivoire — plateforme internationale de talents', 'munokolive' ),
+		'topbar_text'         => __( 'Plateforme internationale du talent gospel', 'munokolive' ),
 		'social_facebook'     => 'https://www.facebook.com/munokolive/',
 		'social_instagram'    => '',
 		'social_youtube'      => 'https://www.youtube.com/@Munokolive',
