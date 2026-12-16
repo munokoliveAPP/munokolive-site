@@ -46,6 +46,7 @@
 					<li><a href="<?php echo esc_url( mk_page_url( 'rejoindre' ) ); ?>"><?php esc_html_e( 'Rejoindre', 'munokolive' ); ?></a></li>
 					<li><a href="<?php echo esc_url( mk_page_url( 'actualites' ) ); ?>"><?php esc_html_e( 'Actualités', 'munokolive' ); ?></a></li>
 					<li><a href="<?php echo esc_url( mk_page_url( 'contact' ) ); ?>"><?php esc_html_e( 'Contact', 'munokolive' ); ?></a></li>
+					<li><a href="<?php echo esc_url( mk_page_url( 'faq' ) ); ?>"><?php esc_html_e( 'Questions fréquentes', 'munokolive' ); ?></a></li>
 				</ul>
 			</div>
 

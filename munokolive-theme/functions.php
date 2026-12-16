@@ -8,7 +8,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'MK_VERSION', '2.4.2' );
+define( 'MK_VERSION', '2.4.3' );
 
 /* -------------------------------------------------------------------------
  * Réglages du thème
@@ -209,6 +209,37 @@ function mk_default_meta_tag() {
 	}
 }
 add_action( 'wp_head', 'mk_default_meta_tag', 2 );
+
+/* Données structurées FAQ pour la page Questions fréquentes */
+function mk_faq_schema() {
+	if ( ! is_page( 'faq' ) ) {
+		return;
+	}
+	$content = get_post_field( 'post_content', get_queried_object_id() );
+	$items   = array();
+	if ( preg_match_all( '/<h3[^>]*>(.*?)<\/h3>\s*(?:<!--[^>]*-->\s*)*<p[^>]*>(.*?)<\/p>/is', $content, $m, PREG_SET_ORDER ) ) {
+		foreach ( $m as $row ) {
+			$items[] = array(
+				'@type'          => 'Question',
+				'name'           => wp_strip_all_tags( $row[1] ),
+				'acceptedAnswer' => array(
+					'@type' => 'Answer',
+					'text'  => wp_strip_all_tags( $row[2] ),
+				),
+			);
+		}
+	}
+	if ( ! $items ) {
+		return;
+	}
+	$data = array(
+		'@context'   => 'https://schema.org',
+		'@type'      => 'FAQPage',
+		'mainEntity' => $items,
+	);
+	echo '<script type="application/ld+json">' . wp_json_encode( $data ) . '</script>' . "\n";
+}
+add_action( 'wp_head', 'mk_faq_schema', 22 );
 
 /* Fichier de clé IndexNow : permet aux moteurs (Bing, Yandex…) d’être prévenus
  * des nouveaux contenus pour une indexation plus rapide. */
