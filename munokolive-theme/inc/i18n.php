@@ -275,7 +275,21 @@ function mk_i18n_dictionary() {
 		'Merci ! Votre réponse a bien été envoyée. Elle sera publiée après validation par un administrateur.' => 'Thank you! Your reply has been sent. It will be published after an administrator approves it.',
 		'L’envoi n’a pas abouti. Vérifiez les champs obligatoires et réessayez.' => 'The message was not sent. Check the required fields and try again.',
 		'Chaque annonce affiche la photo de l’annonce, la photo et le nom de son auteur, le jour, la date et l’heure de publication. Les annonces sont validées par un administrateur avant publication et classées de la plus récente à la plus ancienne.' => 'Each ad shows the ad photo, the name and photo of its author, and the day, date and time of publication. Ads are approved by an administrator before publication and sorted from newest to oldest.',
-		'Votre message est vu par les administrateurs du site, qui le confirment avant publication dans le tableau. Les autres membres peuvent ensuite répondre et donner leur point de vue.' => 'Your message is reviewed by the site administrators, who approve it before publication in the board. Other members can then reply and share their point of view.',
+		'Votre message est vu par les administrateurs du site, qui le confirment avant publication dans le tableau. Les autres membres peuvent ensuite répondre et donner leur point de vue.' => 'Your message is reviewed by the site administrators, who approve it before publication in the board. Other members can then reply and share their point of view.',		'Tous les espaces' => 'All spaces',
+		'Espaces par instrument' => 'Spaces by instrument',
+		'Votre espace (instrument)' => 'Your space (instrument)',
+		'Votre question ou votre commentaire' => 'Your question or comment',
+		'Une image pour appuyer votre message (facultatif)' => 'One image to support your message (optional)',
+		'Envoyer le message' => 'Send the message',
+		'Commentaires des membres' => 'Members’ comments',
+		'Répondre à ce message' => 'Reply to this message',
+		'Votre commentaire' => 'Your comment',
+		'Envoyer le commentaire' => 'Send the comment',
+		'Aucun message dans cet espace pour le moment. Posez la première question.' => 'No message in this space yet. Ask the first question.',
+		'Poser une question ou poster un commentaire' => 'Ask a question or post a comment',
+		'Chaque espace est réservé aux musiciens instrumentistes. Une seule image au choix peut accompagner votre message. Les messages et les commentaires sont validés par un administrateur avant publication.' => 'Each space is for instrumental musicians. One image of your choice can accompany your message. Messages and comments are approved by an administrator before publication.',
+		'Merci ! Votre message a bien été envoyé. Il sera publié après validation par un administrateur.' => 'Thank you! Your message has been sent. It will be published after an administrator approves it.',
+		'Merci ! Votre commentaire a bien été envoyé. Il sera publié après validation par un administrateur.' => 'Thank you! Your comment has been sent. It will be published after an administrator approves it.',
 	);
 	return $dict;
 }

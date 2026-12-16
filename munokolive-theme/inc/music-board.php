@@ -130,6 +130,8 @@ function mk_board_notice() {
 		'annonce_ok'  => __( 'Merci ! Votre annonce a bien été envoyée. Elle sera publiée après validation par un administrateur.', 'munokolive' ),
 		'question_ok' => __( 'Merci ! Votre question a bien été envoyée. Elle sera publiée après validation par un administrateur.', 'munokolive' ),
 		'reply_ok'    => __( 'Merci ! Votre réponse a bien été envoyée. Elle sera publiée après validation par un administrateur.', 'munokolive' ),
+		'forum_ok'    => __( 'Merci ! Votre message a bien été envoyé. Il sera publié après validation par un administrateur.', 'munokolive' ),
+		'freply_ok'   => __( 'Merci ! Votre commentaire a bien été envoyé. Il sera publié après validation par un administrateur.', 'munokolive' ),
 	);
 	$errors   = array(
 		'error' => __( 'L’envoi n’a pas abouti. Vérifiez les champs obligatoires et réessayez.', 'munokolive' ),

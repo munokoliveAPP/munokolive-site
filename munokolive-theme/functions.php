@@ -8,7 +8,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'MK_VERSION', '2.6.9' );
+define( 'MK_VERSION', '2.7.0' );
 
 /* -------------------------------------------------------------------------
  * Réglages du thème
@@ -612,4 +612,5 @@ require get_template_directory() . '/inc/i18n.php';
 require get_template_directory() . '/inc/customizer.php';
 require get_template_directory() . '/inc/contact-form.php';
 require get_template_directory() . '/inc/music-board.php';
+require get_template_directory() . '/inc/music-forum.php';
 require get_template_directory() . '/inc/demo-content.php';
