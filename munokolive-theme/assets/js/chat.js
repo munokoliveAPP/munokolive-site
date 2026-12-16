@@ -91,6 +91,11 @@
     html += '<button type="button" data-tab="signup">Inscription</button>';
     html += '</div>';
     html += '<div id="mk-auth-login">';
+    html += '<div class="mk-social-login">';
+    html += '<button type="button" id="mk-google-btn" class="mk-social-btn mk-social-google"><span class="mk-soc-icon">G</span> Continuer avec Google</button>';
+    html += '<button type="button" id="mk-fb-btn" class="mk-social-btn mk-social-fb"><span class="mk-soc-icon">f</span> Continuer avec Facebook</button>';
+    html += '</div>';
+    html += '<div class="mk-auth-divider"><span>ou par e-mail</span></div>';
     html += '<div class="field"><label>E-mail</label><input type="email" id="mk-login-email" autocomplete="email"></div>';
     html += '<div class="field"><label>Mot de passe</label><input type="password" id="mk-login-pwd" autocomplete="current-password"></div>';
     html += '<button class="submit" id="mk-login-btn">Se connecter</button>';
@@ -129,6 +134,8 @@
     document.getElementById('mk-login-btn').addEventListener('click', doLogin);
     document.getElementById('mk-signup-btn').addEventListener('click', doSignup);
     document.getElementById('mk-magic-btn').addEventListener('click', doMagicLink);
+    document.getElementById('mk-google-btn').addEventListener('click', function () { doOAuth('google'); });
+    document.getElementById('mk-fb-btn').addEventListener('click', function () { doOAuth('facebook'); });
   }
 
   async function doLogin() {
@@ -156,6 +163,15 @@
     btn.disabled = false; btn.textContent = 'Recevoir un lien de connexion par e-mail (1 clic)';
     if (res.error) { err.textContent = res.error.message; return; }
     ok.textContent = 'Lien envoyé. Ouvrez votre boîte mail et cliquez sur le lien pour vous connecter.';
+  }
+
+  async function doOAuth(provider) {
+    var err = document.getElementById('mk-login-err');
+    err.textContent = '';
+    var res = await client.auth.signInWithOAuth({ provider: provider, options: { redirectTo: window.location.origin + '/tchat/' } });
+    if (res.error) {
+      err.textContent = 'Connexion ' + provider + ' non activée pour le moment. Utilisez le lien e-mail ci-dessous.';
+    }
   }
 
   async function doSignup() {

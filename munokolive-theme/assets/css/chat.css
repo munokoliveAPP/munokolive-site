@@ -161,6 +161,17 @@
 .mk-chat-auth{box-shadow:0 20px 60px rgba(10,30,130,.15);border:1px solid rgba(255,212,0,.3)}
 .mk-auth-logo .mk-bubble{box-shadow:0 4px 12px rgba(0,0,0,.2)}
 
+.mk-social-login{display:flex;flex-direction:column;gap:.6rem;margin-bottom:1rem}
+.mk-social-btn{display:flex;align-items:center;justify-content:center;gap:.6rem;padding:.75rem 1rem;border:none;border-radius:12px;font-weight:700;cursor:pointer;transition:.2s;color:#fff;font-size:.9rem}
+.mk-social-btn:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(0,0,0,.2)}
+.mk-social-google{background:linear-gradient(135deg,#fff,#f1f1f1);color:#333;border:1px solid #ddd}
+.mk-social-google .mk-soc-icon{background:#4285F4;color:#fff;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800}
+.mk-social-fb{background:linear-gradient(135deg,#1877F2,#0d5fc7)}
+.mk-social-fb .mk-soc-icon{background:#fff;color:#1877F2;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800}
+.mk-auth-divider{text-align:center;margin:1rem 0;position:relative}
+.mk-auth-divider::before{content:'';position:absolute;left:0;right:0;top:50%;height:1px;background:#e5e7eb}
+.mk-auth-divider span{position:relative;background:#fff;padding:0 .75rem;color:#6b7280;font-size:.8rem}
+
 /* floating bubbles background */
 .mk-bubbles-bg{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1}
 .mk-bubbles-bg span{position:absolute;bottom:-40px;border-radius:50%;background:radial-gradient(circle at 30% 30%,rgba(255,212,0,.35),rgba(255,90,0,.15));animation:mkRise 14s linear infinite;opacity:.6}
