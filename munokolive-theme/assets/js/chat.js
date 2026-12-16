@@ -232,6 +232,7 @@
         state.room = state.profile.category || 'musicien';
         state.view = 'chat';
         await loadMembers();
+        if (isAdmin()) await loadAdmin();
         await subscribeGlobalPresence();
         await subscribeRoom(state.room);
         render();
@@ -281,7 +282,7 @@
     html += '<img src="' + esc(avatarUrl(state.profile)) + '" alt="">';
     html += '<div class="info"><div class="name">' + esc(fullName(state.profile)) + '</div><div class="meta">' + esc(CAT_LABEL[state.profile.category]) + '</div></div>';
     html += '<div class="mk-ms-actions">';
-    if (isAdmin()) html += '<button class="mk-icon-btn" id="mk-btn-admin" title="Administration">⚙</button>';
+    if (isAdmin()) html += '<button class="mk-icon-btn" id="mk-btn-admin" title="Administration">⚙' + (state.pendingUsers && state.pendingUsers.length ? '<span class="mk-badge">' + state.pendingUsers.length + '</span>' : '') + '</button>';
     html += '<button class="mk-icon-btn" id="mk-btn-profile" title="Mon profil">👤</button>';
     html += '<button class="mk-icon-btn" id="mk-btn-logout" title="Déconnexion">⏻</button>';
     html += '</div></div>';
