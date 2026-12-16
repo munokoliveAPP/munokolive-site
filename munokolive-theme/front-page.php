@@ -24,6 +24,7 @@ $btn2     = mk_option( 'hero_btn2_url' ) ? mk_option( 'hero_btn2_url' ) : mk_pag
 			<div class="btn-row" data-reveal data-delay="240">
 				<a class="btn btn--gold" href="<?php echo esc_url( $btn1 ); ?>"><?php echo esc_html( mk_option( 'hero_btn1_label' ) ); ?></a>
 				<a class="btn btn--ghost" href="<?php echo esc_url( $btn2 ); ?>"><?php echo esc_html( mk_option( 'hero_btn2_label' ) ); ?></a>
+				<a class="btn btn--chat" href="<?php echo esc_url( mk_page_url( 'tchat' ) ); ?>"><span class="btn-chat-dot"></span>💬 Tchat en ligne avec la communauté</a>
 			</div>
 			<div class="hero-socials" data-reveal data-delay="280">
 				<span><?php esc_html_e( 'Suivez Munokolive', 'munokolive' ); ?></span>

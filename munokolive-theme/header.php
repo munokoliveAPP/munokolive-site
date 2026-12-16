@@ -93,6 +93,7 @@ if ( has_nav_menu( 'primary' ) ) {
 		</nav>
 
 		<div class="header-cta">
+			<a class="btn btn--chat btn--sm" href="<?php echo esc_url( mk_page_url( 'tchat' ) ); ?>"><span class="btn-chat-dot"></span>💬 Tchat</a>
 			<a class="btn btn--gold btn--sm" href="<?php echo esc_url( mk_page_url( 'contact' ) ); ?>">
 				<?php echo esc_html( mk_option( 'header_cta_label' ) ); ?>
 			</a>
