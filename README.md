@@ -64,7 +64,7 @@ Le menu *Pied de page* contient les pages légales.
 
 - Téléphone / WhatsApp : +225 05 84 08 46 12
 - E-mails : info@munokolive.com — munokolive@gmail.com
-- Adresse : Abidjan, Côte d'Ivoire
+- Adresse : Afrique
 
 Ces valeurs se changent dans **Personnaliser → Munokolive — Coordonnées**.
 

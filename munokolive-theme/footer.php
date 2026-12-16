@@ -58,7 +58,7 @@
 				</ul>
 				<h4 style="margin-top:1.6rem"><?php esc_html_e( 'Nous trouver', 'munokolive' ); ?></h4>
 				<ul class="footer-links">
-					<li><?php echo mk_icon( 'pin', 14 ); // phpcs:ignore ?> Abidjan, Côte d’Ivoire</li>
+					<li><?php echo mk_icon( 'pin', 14 ); // phpcs:ignore ?> Afrique</li>
 					<li><?php echo mk_icon( 'clock', 14 ); // phpcs:ignore ?> <?php esc_html_e( 'Lun. – Ven., 9h – 17h', 'munokolive' ); ?></li>
 				</ul>
 			</div>

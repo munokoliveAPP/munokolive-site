@@ -462,7 +462,7 @@ HTML,
     <a class="contact-card" href="https://wa.me/2250584084612" target="_blank" rel="noopener"><span class="dot">✆</span><span class="cc-body"><span class="cc-label">WhatsApp</span><strong>05 84 08 46 12</strong></span></a>
     <a class="contact-card" href="mailto:info@munokolive.com"><span class="dot">✉</span><span class="cc-body"><span class="cc-label">E-mail</span><strong>info@munokolive.com</strong></span></a>
     <a class="contact-card" href="mailto:munokolive@gmail.com"><span class="dot">✉</span><span class="cc-body"><span class="cc-label">E-mail secondaire</span><strong>munokolive@gmail.com</strong></span></a>
-    <div class="contact-card"><span class="dot">⌖</span><span class="cc-body"><span class="cc-label">Adresse</span><strong>Abidjan, Côte d’Ivoire</strong></span></div>
+    <div class="contact-card"><span class="dot">⌖</span><span class="cc-body"><span class="cc-label">Adresse</span><strong>Afrique</strong></span></div>
     <div class="contact-card"><span class="dot">◷</span><span class="cc-body"><span class="cc-label">Horaires</span><strong>Lundi – vendredi, 9h – 17h</strong></span></div>
   </div>
 </div>
@@ -474,7 +474,7 @@ HTML,
 		'title'   => 'Mentions légales',
 		'content' => <<<'HTML'
 <h2>Éditeur du site</h2>
-<p>Munokolive — société coopérative.<br>Adresse : Abidjan, Côte d’Ivoire<br>Téléphone : +225 05 84 08 46 12<br>E-mails : info@munokolive.com — munokolive@gmail.com<br>Responsable de publication : Christian Anisonok.</p>
+<p>Munokolive — société coopérative.<br>Adresse : Afrique<br>Téléphone : +225 05 84 08 46 12<br>E-mails : info@munokolive.com — munokolive@gmail.com<br>Responsable de publication : Christian Anisonok.</p>
 <h2>Hébergement</h2>
 <p>Hébergeur : [à compléter].</p>
 <h2>Propriété intellectuelle</h2>
