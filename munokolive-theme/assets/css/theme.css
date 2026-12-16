@@ -1,3 +1,9 @@
+/* Champ de recherche du pied de page */
+.footer-search{display:flex;gap:.5rem;margin-top:1.2rem;max-width:280px}
+.footer-search input{flex:1;min-width:0;padding:.55rem .75rem;border:1px solid rgba(255,255,255,.25);border-radius:10px;background:rgba(255,255,255,.08);color:#fff;font:inherit;font-size:.88rem}
+.footer-search input::placeholder{color:rgba(255,255,255,.6)}
+.footer-search button{padding:.55rem .9rem;border:0;border-radius:10px;background:var(--gold);color:var(--navy);font:inherit;font-weight:700;font-size:.88rem;cursor:pointer}
+
 /* Polices locales (téléchargées une fois, pas de requête vers Google) */
 @font-face{font-family:'Sora';font-style:normal;font-weight:100 800;font-display:swap;src:url('../fonts/sora.woff2') format('woff2')}
 @font-face{font-family:'Inter';font-style:normal;font-weight:100 900;font-display:swap;src:url('../fonts/inter.woff2') format('woff2')}

@@ -48,6 +48,11 @@
 					<li><a href="<?php echo esc_url( mk_page_url( 'contact' ) ); ?>"><?php esc_html_e( 'Contact', 'munokolive' ); ?></a></li>
 					<li><a href="<?php echo esc_url( mk_page_url( 'faq' ) ); ?>"><?php esc_html_e( 'Questions fréquentes', 'munokolive' ); ?></a></li>
 				</ul>
+				<form class="footer-search" role="search" method="get" action="<?php echo esc_url( home_url( '/' ) ); ?>">
+					<label class="screen-reader-text" for="footer-search-input"><?php esc_html_e( 'Rechercher sur le site', 'munokolive' ); ?></label>
+					<input id="footer-search-input" type="search" name="s" placeholder="<?php esc_attr_e( 'Rechercher…', 'munokolive' ); ?>">
+					<button type="submit"><?php esc_html_e( 'OK', 'munokolive' ); ?></button>
+				</form>
 			</div>
 
 			<div>
