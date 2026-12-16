@@ -117,7 +117,7 @@ function mk_install_demo_content() {
 		array(
 			'title'    => 'Pourquoi nous avons créé Munokolive',
 			'category' => 'Munokolive',
-			'image'    => 'team.jpg',
+			'image'    => 'team.webp',
 			'days'     => 2,
 			'excerpt'  => 'Des idées plein la tête, puis une plateforme concrète : l’histoire d’un projet né d’un constat partagé.',
 			'content'  => <<<'HTML'
@@ -132,7 +132,7 @@ HTML,
 		array(
 			'title'    => '5 conseils pour vivre de sa passion',
 			'category' => 'Entrepreneuriat',
-			'image'    => 'food-blog.jpg',
+			'image'    => 'food-blog.webp',
 			'days'     => 6,
 			'excerpt'  => 'Transformer une passion en métier demande une méthode. Voici cinq habitudes simples pour commencer.',
 			'content'  => <<<'HTML'
@@ -152,7 +152,7 @@ HTML,
 		array(
 			'title'    => 'Gospel Family : les coulisses d’un enregistrement',
 			'category' => 'Music',
-			'image'    => 'music.jpg',
+			'image'    => 'music.webp',
 			'days'     => 10,
 			'excerpt'  => 'Entrer dans le studio, c’est entrer dans une famille. Récit d’une journée de production.',
 			'content'  => <<<'HTML'
@@ -168,7 +168,7 @@ HTML,
 		array(
 			'title'    => 'Portrait d’un talent accompagné par Munokolive',
 			'category' => 'Témoignages',
-			'image'    => 'media.jpg',
+			'image'    => 'media.webp',
 			'days'     => 15,
 			'excerpt'  => 'Un jeune créatif raconte comment le réseau a changé la visibilité de son travail.',
 			'content'  => <<<'HTML'
@@ -182,7 +182,7 @@ HTML,
 		array(
 			'title'    => 'Bien manger, bien vendre : le pari de Munokolive Food',
 			'category' => 'Food',
-			'image'    => 'food.jpg',
+			'image'    => 'food.webp',
 			'days'     => 21,
 			'excerpt'  => 'La gastronomie est un métier de passion, mais aussi de méthode. Nos repères pour les jeunes entrepreneurs.',
 			'content'  => <<<'HTML'
@@ -307,7 +307,7 @@ HTML,
 		set_theme_mod( 'custom_logo', $logo );
 	}
 	mk_import_theme_image( 'logo.png', 'Logo Munokolive (couleurs)' );
-	mk_import_theme_image( 'president.jpg', 'Christian Anisonok — président fondateur' );
+	mk_import_theme_image( 'president.webp', 'Christian Anisonok — président fondateur' );
 	$favicon = mk_import_theme_image( 'favicon.png', 'Icône du site Munokolive' );
 	if ( $favicon ) {
 		update_option( 'site_icon', $favicon );
@@ -546,7 +546,7 @@ function mk_upgrade_branding() {
 		update_option( 'site_icon', $favicon );
 	}
 	mk_import_theme_image( 'logo.png', 'Logo Munokolive (couleurs)' );
-	mk_import_theme_image( 'president.jpg', 'Christian Anisonok — président fondateur' );
+	mk_import_theme_image( 'president.webp', 'Christian Anisonok — président fondateur' );
 	update_option( 'mk_branding_version', MK_VERSION );
 }
 add_action( 'init', 'mk_upgrade_branding' );

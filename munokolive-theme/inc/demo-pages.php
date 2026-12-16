@@ -212,7 +212,7 @@ HTML,
 		'slug'      => 'munokolive-music',
 		'title'     => 'Munokolive Music',
 		'excerpt'   => 'Le gospel, une famille qui chante.',
-		'image'     => 'music.jpg',
+		'image'     => 'music.webp',
 		'content'   => <<<'HTML'
 <p class="entry-lead">Munokolive Music est le pôle musical de la plateforme, dédié à la musique gospel. Plus qu’un label, c’est une famille : les artistes, les chorales, les musiciens, les ingénieurs du son et les passionnés s’y retrouvent pour louer, créer et partager.</p>
 <p>Notre mission musicale : détecter les voix et les talents, les accompagner dans leur développement artistique et professionnel, produire leurs œuvres et les faire connaître au plus grand nombre.</p>
@@ -234,7 +234,7 @@ HTML,
 		'slug'    => 'munokolive-media',
 		'title'   => 'Munokolive Media',
 		'excerpt' => 'Donner de la visibilité aux talents par l’image, la vidéo et le numérique.',
-		'image'   => 'media.jpg',
+		'image'   => 'media.webp',
 		'content' => <<<'HTML'
 <p class="entry-lead">Munokolive Media est le pôle de la création et de la communication. Il valorise l’art et le savoir-faire des talents et des entreprises à travers l’image, la vidéo, l’écriture et le numérique.</p>
 <p>Un bon talent mal présenté reste invisible. Notre rôle est de le faire briller et de lui donner une voix à la hauteur de sa qualité.</p>
@@ -256,7 +256,7 @@ HTML,
 		'slug'    => 'munokolive-food',
 		'title'   => 'Munokolive Food',
 		'excerpt' => 'Des saveurs qui rassemblent.',
-		'image'   => 'food.jpg',
+		'image'   => 'food.webp',
 		'content' => <<<'HTML'
 <p class="entry-lead">Munokolive Food est le pôle de la gastronomie et de l’entrepreneuriat alimentaire. Il soutient celles et ceux qui vivent de leur passion pour la cuisine, la transformation et la vente de produits alimentaires.</p>
 <p>La table est un lieu de partage et de rencontre. Nous croyons que bien manger, bien cuisiner et bien vendre peuvent changer la vie d’une famille et dynamiser toute une communauté.</p>
@@ -441,8 +441,8 @@ HTML,
 		'content' => <<<'HTML'
 <p class="entry-lead">Albums classés par événement et par pôle. Ajoutez vos photos dans la médiathèque, puis insérez une galerie dans cette page.</p>
 <div class="grid grid-2" style="margin:2rem 0">
-  <a href="/wp-content/themes/munokolive/assets/img/music.jpg" data-lightbox><img src="/wp-content/themes/munokolive/assets/img/music.jpg" alt="Studio Munokolive Music" style="border-radius:14px"></a>
-  <a href="/wp-content/themes/munokolive/assets/img/food.jpg" data-lightbox><img src="/wp-content/themes/munokolive/assets/img/food.jpg" alt="Munokolive Food" style="border-radius:14px"></a>
+  <a href="/wp-content/themes/munokolive/assets/img/music.webp" data-lightbox><img src="/wp-content/themes/munokolive/assets/img/music.webp" alt="Studio Munokolive Music" style="border-radius:14px"></a>
+  <a href="/wp-content/themes/munokolive/assets/img/food.webp" data-lightbox><img src="/wp-content/themes/munokolive/assets/img/food.webp" alt="Munokolive Food" style="border-radius:14px"></a>
 </div>
 HTML,
 	);

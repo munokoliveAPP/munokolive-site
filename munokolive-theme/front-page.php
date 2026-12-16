@@ -85,7 +85,7 @@ $btn2     = mk_option( 'hero_btn2_url' ) ? mk_option( 'hero_btn2_url' ) : mk_pag
 			</div>
 		</div>
 		<figure class="about-figure" data-reveal data-delay="120" style="margin:0">
-			<img src="<?php echo esc_url( mk_img( 'about_image', 'team.jpg' ) ); ?>" alt="<?php esc_attr_e( 'Les talents et les entrepreneurs de Munokolive', 'munokolive' ); ?>" loading="lazy">
+			<img src="<?php echo esc_url( mk_img( 'about_image', 'team.webp' ) ); ?>" alt="<?php esc_attr_e( 'Les talents et les entrepreneurs de Munokolive', 'munokolive' ); ?>" loading="lazy">
 			<div class="badge">
 				<span class="dot"><?php echo mk_icon( 'check', 18 ); // phpcs:ignore ?></span>
 				<div>
@@ -101,7 +101,7 @@ $btn2     = mk_option( 'hero_btn2_url' ) ? mk_option( 'hero_btn2_url' ) : mk_pag
 <section class="section president">
 	<div class="wrap president-inner">
 		<figure class="president-photo" data-reveal>
-			<img src="<?php echo esc_url( mk_img( 'president_image', 'president.jpg' ) ); ?>" alt="<?php echo esc_attr( mk_option( 'president_name' ) ); ?>, <?php echo esc_attr( mk_option( 'president_role' ) ); ?>" width="400" height="400" loading="lazy">
+			<img src="<?php echo esc_url( mk_img( 'president_image', 'president.webp' ) ); ?>" alt="<?php echo esc_attr( mk_option( 'president_name' ) ); ?>, <?php echo esc_attr( mk_option( 'president_role' ) ); ?>" width="400" height="400" loading="lazy">
 			<figcaption><?php esc_html_e( 'Le président fondateur', 'munokolive' ); ?></figcaption>
 		</figure>
 		<div data-reveal data-delay="100">
@@ -140,7 +140,7 @@ $btn2     = mk_option( 'hero_btn2_url' ) ? mk_option( 'hero_btn2_url' ) : mk_pag
 					'tag'    => __( 'Gospel Family', 'munokolive' ),
 					'title'  => 'Munokolive Music',
 					'text'   => __( 'La musique gospel au service de la famille et de la foi : artistes, chorales, productions, concerts et diffusion. Une scène ouverte à ceux qui louent avec passion.', 'munokolive' ),
-					'img'    => 'music.jpg',
+					'img'    => 'music.webp',
 					'key'    => 'pole_music_image',
 					'class'  => 'pole-card--violet',
 				),
@@ -149,7 +149,7 @@ $btn2     = mk_option( 'hero_btn2_url' ) ? mk_option( 'hero_btn2_url' ) : mk_pag
 					'tag'    => __( 'Image & communication', 'munokolive' ),
 					'title'  => 'Munokolive Media',
 					'text'   => __( 'Photo, vidéo, communication et création de contenus pour donner de la visibilité aux talents, aux projets et aux entreprises.', 'munokolive' ),
-					'img'    => 'media.jpg',
+					'img'    => 'media.webp',
 					'key'    => 'pole_media_image',
 					'class'  => 'pole-card--sky',
 				),
@@ -158,7 +158,7 @@ $btn2     = mk_option( 'hero_btn2_url' ) ? mk_option( 'hero_btn2_url' ) : mk_pag
 					'tag'    => __( 'Saveurs & partage', 'munokolive' ),
 					'title'  => 'Munokolive Food',
 					'text'   => __( 'La gastronomie, la restauration et l’entrepreneuriat alimentaire : des saveurs et des savoir-faire à partager et à valoriser.', 'munokolive' ),
-					'img'    => 'food.jpg',
+					'img'    => 'food.webp',
 					'key'    => 'pole_food_image',
 					'class'  => 'pole-card--orange',
 				),
@@ -187,7 +187,7 @@ $btn2     = mk_option( 'hero_btn2_url' ) ? mk_option( 'hero_btn2_url' ) : mk_pag
 <section class="section">
 	<div class="wrap split">
 		<figure class="about-figure about-figure--wide" data-reveal style="margin:0">
-			<img src="<?php echo esc_url( get_template_directory_uri() . '/assets/img/food.jpg' ); ?>" alt="<?php esc_attr_e( 'Savoir-faire et excellence', 'munokolive' ); ?>" loading="lazy">
+			<img src="<?php echo esc_url( get_template_directory_uri() . '/assets/img/food.webp' ); ?>" alt="<?php esc_attr_e( 'Savoir-faire et excellence', 'munokolive' ); ?>" loading="lazy">
 		</figure>
 		<div data-reveal data-delay="100">
 			<span class="eyebrow"><?php esc_html_e( 'Notre principe', 'munokolive' ); ?></span>

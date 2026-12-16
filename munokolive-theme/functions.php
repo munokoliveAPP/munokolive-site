@@ -8,7 +8,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'MK_VERSION', '2.4.1' );
+define( 'MK_VERSION', '2.4.2' );
 
 /* -------------------------------------------------------------------------
  * Réglages du thème
@@ -300,7 +300,7 @@ function mk_hero_image() {
 	if ( $custom ) {
 		return $custom;
 	}
-	return get_template_directory_uri() . '/assets/img/hero.jpg';
+	return get_template_directory_uri() . '/assets/img/hero.webp';
 }
 
 function mk_site_initials() {

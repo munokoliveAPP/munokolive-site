@@ -9,7 +9,7 @@
 		if ( has_post_thumbnail() ) {
 			the_post_thumbnail( 'mk-card' );
 		} else {
-			echo '<img src="' . esc_url( get_template_directory_uri() . '/assets/img/hero.jpg' ) . '" alt="">';
+			echo '<img src="' . esc_url( get_template_directory_uri() . '/assets/img/hero.webp' ) . '" alt="">';
 		}
 		$cats = get_the_category();
 		if ( $cats ) {
