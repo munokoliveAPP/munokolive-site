@@ -1,5 +1,5 @@
 /* Munokolive Chat v2 - Futuristic Messenger */
-.mk-chat{position:relative;min-height:100vh;margin:0;font-family:inherit;overflow:hidden;width:100%;max-width:100%;background:#f6f8fc;padding:1.5rem 1rem;display:flex;flex-direction:column}
+.mk-chat{position:relative;min-height:100vh;margin:0;font-family:inherit;overflow:visible;width:100%;max-width:100%;background:#f6f8fc;padding:1.5rem 1rem;display:flex;flex-direction:column}
 @media (min-width:1200px){.mk-chat{width:100vw;margin-left:calc(50% - 50vw)}}
 .mk-chat-loading{text-align:center;padding:3rem;color:#6b7280}
 .mk-chat *{box-sizing:border-box}
@@ -30,7 +30,7 @@
 .mk-chat-auth p{color:#374151;line-height:1.6}
 
 /* ---------- messenger layout ---------- */
-.mk-messenger{display:grid;grid-template-columns:280px minmax(0,2fr) 280px;gap:1.5rem;min-height:calc(100vh - 3rem);position:relative;z-index:2;width:100%;max-width:1600px;margin:0 auto;background:#fff;border-radius:16px;box-shadow:0 8px 24px rgba(10,30,130,.08);padding:1.5rem;overflow:hidden}
+.mk-messenger{display:grid;grid-template-columns:280px minmax(0,2fr) 280px;gap:1.5rem;min-height:calc(100vh - 3rem);position:relative;z-index:2;width:100%;max-width:1600px;margin:0 auto;background:#fff;border-radius:16px;box-shadow:0 8px 24px rgba(10,30,130,.08);padding:1.5rem;overflow:visible}
 @media (max-width:1180px){.mk-messenger{grid-template-columns:260px 1fr}}
 @media (max-width:760px){.mk-messenger{grid-template-columns:1fr;grid-template-rows:auto 1fr;position:relative}.mk-ms-sidebar,.mk-ms-people{display:none}.mk-ms-sidebar.is-open,.mk-ms-people.is-open{display:flex;position:absolute;inset:0;z-index:5;background:#fff}.mk-ms-thread{min-height:70vh}.mk-ms-messages{max-height:62vh}.mk-mobile-tabs{display:flex;gap:.25rem;padding:.5rem;background:#f6f8fc;border-bottom:1px solid #e5e7eb}.mk-mobile-tabs button{flex:1;padding:.5rem;border:none;background:transparent;border-radius:8px;font-weight:700;color:#6b7280;cursor:pointer}.mk-mobile-tabs button.is-active{background:#0A1E82;color:#fff}}
 @media (min-width:761px){.mk-mobile-tabs{display:none}}
