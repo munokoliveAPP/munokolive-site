@@ -40,7 +40,7 @@
 			<div>
 				<h4><?php esc_html_e( 'Liens rapides', 'munokolive' ); ?></h4>
 				<ul class="footer-links">
-					<li><a href="<?php echo esc_url( mk_page_url( 'qui-sommes-nous' ) ); ?>"><?php esc_html_e( 'Qui sommes-nous', 'munokolive' ); ?></a></li>
+					<li><a href="<?php echo esc_url( mk_page_url( 'qui-sommes-nous' ) ); ?>"><?php esc_html_e( 'À propos', 'munokolive' ); ?></a></li>
 					<li><a href="<?php echo esc_url( mk_page_url( 'notre-vision' ) ); ?>"><?php esc_html_e( 'Notre vision', 'munokolive' ); ?></a></li>
 					<li><a href="<?php echo esc_url( mk_page_url( 'nos-services' ) ); ?>"><?php esc_html_e( 'Nos services', 'munokolive' ); ?></a></li>
 					<li><a href="<?php echo esc_url( mk_page_url( 'rejoindre' ) ); ?>"><?php esc_html_e( 'Rejoindre', 'munokolive' ); ?></a></li>

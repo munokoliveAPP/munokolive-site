@@ -8,7 +8,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'MK_VERSION', '2.6.5' );
+define( 'MK_VERSION', '2.6.6' );
 
 /* -------------------------------------------------------------------------
  * Réglages du thème
