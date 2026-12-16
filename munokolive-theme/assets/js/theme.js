@@ -148,4 +148,42 @@
     }, { passive: true });
     moveHero();
   }
+
+  /* Sur téléphone : ouvrir l'application installée (WhatsApp, Facebook,
+     YouTube, LinkedIn) au lieu du site web. Si l'application n'est pas
+     installée, le lien web s'ouvre après 1,2 seconde. */
+  var isPhone = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+  if (isPhone) {
+    var appScheme = function (href) {
+      var m = href.match(/wa\.me\/(\d+)(?:\?text=([^&]*))?/);
+      if (m) {
+        return 'whatsapp://send?phone=' + m[1] + (m[2] ? '&text=' + m[2] : '');
+      }
+      if (/facebook\.com\/munokolive/i.test(href)) {
+        return 'fb://facewebmodal/f?href=' + encodeURIComponent(href);
+      }
+      if (/youtube\.com\/@/i.test(href)) {
+        return 'vnd.youtube://' + href.replace(/^https?:\/\//, '');
+      }
+      if (/linkedin\.com\/company\//i.test(href)) {
+        return 'linkedin://company/' + href.replace(/.*linkedin\.com\/company\//i, '').replace(/[\/?#].*$/, '');
+      }
+      return '';
+    };
+    document.addEventListener('click', function (e) {
+      var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+      if (!a) return;
+      var scheme = appScheme(a.href);
+      if (!scheme) return;
+      e.preventDefault();
+      var web = a.href;
+      var timer = setTimeout(function () { window.location.href = web; }, 1200);
+      var cancel = function () { clearTimeout(timer); };
+      document.addEventListener('visibilitychange', function () {
+        if (document.hidden) cancel();
+      }, { once: true });
+      window.addEventListener('pagehide', cancel, { once: true });
+      window.location.href = scheme;
+    }, true);
+  }
 })();
