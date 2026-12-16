@@ -904,3 +904,63 @@ img,svg,video,iframe{max-width:100%}
 }
 @keyframes waPulse{0%{transform:scale(1);opacity:.9}70%{transform:scale(1.12);opacity:0}100%{transform:scale(1.12);opacity:0}}
 @media (prefers-reduced-motion:reduce){.wa-float::before{animation:none}}
+
+/* ==========================================================================
+   V6 — Finitions premium : transitions, micro-interactions, accessibilité
+   ========================================================================== */
+@view-transition{navigation:auto}
+html{scroll-padding-top:100px}
+::selection{background:var(--gold);color:var(--navy-900)}
+
+/* Révélation plus douce : glissement + léger flou */
+.js-reveal [data-reveal]{transform:translate3d(0,26px,0) scale(.985);filter:blur(4px);transition:opacity .9s var(--ease),transform .9s var(--ease),filter .9s var(--ease)}
+.js-reveal [data-reveal].is-visible{transform:none;filter:none}
+
+/* En-tête compact et translucide au défilement */
+.site-header.is-stuck{backdrop-filter:saturate(150%) blur(12px);-webkit-backdrop-filter:saturate(150%) blur(12px)}
+
+/* Cartes : élévation douce au survol */
+.icon-box:hover,.card:hover{transform:translateY(-4px)}
+.post-card:hover{transform:translateY(-6px)}
+.social-card:hover{transform:translateY(-5px)}
+.pole-card:hover{transform:translateY(-6px)}
+.president-photo img{transition:transform .6s var(--ease)}
+.president-photo:hover img{transform:scale(1.025)}
+
+/* Boutons : retour d'appui */
+.btn{transition:transform .2s var(--ease),box-shadow .3s var(--ease),background .25s,color .25s,border-color .25s}
+.btn:active{transform:scale(.97)}
+.link-arrow:hover{gap:.85rem}
+
+/* Héros : le fond arrive en douceur */
+@keyframes mkHeroIn{from{opacity:0;transform:scale(1.06)}to{opacity:.3;transform:scale(1)}}
+.hero-media{animation:mkHeroIn 1.8s var(--ease) both}
+.hero-media img{will-change:transform}
+
+/* Retour en haut */
+.mk-top{position:fixed;right:18px;bottom:98px;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--navy);color:var(--gold);border:1px solid rgba(255,212,0,.35);cursor:pointer;box-shadow:0 14px 30px -14px rgba(6,16,43,.7);opacity:0;visibility:hidden;transform:translateY(12px) scale(.9);transition:opacity .3s var(--ease),transform .3s var(--ease),visibility .3s;z-index:60}
+.mk-top.is-on{opacity:1;visibility:visible;transform:none}
+.mk-top:hover{transform:translateY(-3px) scale(1.05);background:var(--gold);color:var(--navy)}
+.mk-top svg{width:20px;height:20px;transform:rotate(-90deg)}
+
+/* Liens du pied de page : soulignement animé */
+.footer-links a{position:relative}
+.footer-links a::after{content:"";position:absolute;left:0;bottom:-2px;width:100%;height:1px;background:var(--gold);transform:scaleX(0);transform-origin:left;transition:transform .3s var(--ease)}
+.footer-links a:hover::after{transform:scaleX(1)}
+
+/* Transitions de page douces (navigateurs compatibles) */
+@supports (view-transition-name:none){
+  ::view-transition-old(root),::view-transition-new(root){animation-duration:.26s;animation-timing-function:cubic-bezier(.22,.61,.36,1)}
+}
+
+@media (max-width:620px){
+  .mk-top{right:14px;bottom:88px;width:42px;height:42px}
+}
+
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .hero-media{animation:none;opacity:.3}
+  .js-reveal [data-reveal]{opacity:1!important;transform:none!important;filter:none!important;transition:none!important}
+  .icon-box:hover,.card:hover,.post-card:hover,.social-card:hover,.pole-card:hover,.president-photo:hover img{transform:none}
+  .btn:active{transform:none}
+}

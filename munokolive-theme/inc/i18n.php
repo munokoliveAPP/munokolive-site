@@ -200,6 +200,7 @@ function mk_i18n_dictionary() {
 		'Rejoindre' => 'Join',
 		'Rejoindre Munokolive' => 'Join Munokolive',
 		'Retour à l’accueil' => 'Back to home',
+		'Retour en haut' => 'Back to top',
 		'Revenez bientôt : de nouveaux articles arrivent.' => 'Come back soon: new articles are on the way.',
 		'Rouge Munokolive' => 'Munokolive Red',
 		'Saveurs & partage' => 'Flavours & sharing',

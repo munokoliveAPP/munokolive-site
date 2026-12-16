@@ -117,6 +117,8 @@
 	</a>
 <?php endif; ?>
 
+<button class="mk-top" type="button" aria-label="<?php esc_attr_e( 'Retour en haut', 'munokolive' ); ?>"><?php echo mk_icon( 'arrow', 20 ); // phpcs:ignore ?></button>
+
 <?php wp_footer(); ?>
 </body>
 </html>

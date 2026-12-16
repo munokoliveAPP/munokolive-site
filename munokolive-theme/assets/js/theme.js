@@ -115,4 +115,37 @@
       });
     });
   }
+  /* Retour en haut */
+  var toTop = document.querySelector('.mk-top');
+  if (toTop) {
+    var onTopScroll = function () {
+      toTop.classList.toggle('is-on', window.scrollY > 600);
+    };
+    window.addEventListener('scroll', onTopScroll, { passive: true });
+    onTopScroll();
+    toTop.addEventListener('click', function () {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  }
+
+  /* Parallaxe légère de l'image d'accueil (transform uniquement, sans image fixe) */
+  var heroImg = document.querySelector('.hero-media img');
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (heroImg && !reduce) {
+    var heroTick = false;
+    var moveHero = function () {
+      var y = window.scrollY;
+      if (y < window.innerHeight * 1.15) {
+        heroImg.style.transform = 'translate3d(0,' + (y * 0.14).toFixed(1) + 'px,0) scale(1.03)';
+      }
+      heroTick = false;
+    };
+    window.addEventListener('scroll', function () {
+      if (!heroTick) {
+        heroTick = true;
+        requestAnimationFrame(moveHero);
+      }
+    }, { passive: true });
+    moveHero();
+  }
 })();
