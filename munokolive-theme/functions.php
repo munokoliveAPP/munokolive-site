@@ -8,7 +8,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'MK_VERSION', '2.3.3' );
+define( 'MK_VERSION', '2.4.0' );
 
 /* -------------------------------------------------------------------------
  * Réglages du thème
@@ -109,6 +109,106 @@ function mk_defaults() {
 		'president_quote'     => __( 'Notre ambition n’est pas de faire du bruit. C’est de laisser une trace : des jeunes qui vivent de leur passion, des familles qui vivent dignement, une plateforme qui grandit avec les générations.', 'munokolive' ),
 	);
 }
+
+/* -------------------------------------------------------------------------
+ * Vitesse : polices locales, scripts différés, code inutile retiré
+ * ---------------------------------------------------------------------- */
+function mk_preload_assets() {
+	echo '<link rel="preload" href="' . esc_url( get_template_directory_uri() . '/assets/fonts/sora.woff2' ) . '" as="font" type="font/woff2" crossorigin>' . "\n";
+	echo '<link rel="preload" href="' . esc_url( get_template_directory_uri() . '/assets/fonts/inter.woff2' ) . '" as="font" type="font/woff2" crossorigin>' . "\n";
+	if ( is_front_page() ) {
+		echo '<link rel="preload" href="' . esc_url( mk_hero_image() ) . '" as="image" fetchpriority="high">' . "\n";
+	}
+}
+add_action( 'wp_head', 'mk_preload_assets', 1 );
+
+function mk_clean_head() {
+	if ( is_admin() ) {
+		return;
+	}
+	remove_action( 'wp_head', 'print_emoji_detection_script', 7 );
+	remove_action( 'wp_print_styles', 'print_emoji_styles' );
+	remove_action( 'wp_head', 'wp_generator' );
+	remove_action( 'wp_head', 'rsd_link' );
+	remove_action( 'wp_head', 'wlwmanifest_link' );
+	remove_action( 'wp_head', 'wp_shortlink_wp_head' );
+	remove_action( 'wp_head', 'wp_oembed_add_discovery_links' );
+	remove_action( 'wp_head', 'wp_oembed_add_host_js' );
+}
+add_action( 'init', 'mk_clean_head' );
+
+function mk_dequeue_frontend_extras() {
+	if ( is_admin() || is_customize_preview() ) {
+		return;
+	}
+	/* Elementor n’est pas utilisé pour construire les pages : on retire son CSS,
+	 * son JavaScript et ses polices Roboto sur le site public. */
+	global $wp_styles, $wp_scripts;
+	if ( $wp_styles && ! empty( $wp_styles->queue ) ) {
+		foreach ( (array) $wp_styles->queue as $handle ) {
+			if ( preg_match( '/^(elementor|e-|base-(desktop|mobile))/', $handle ) ) {
+				wp_dequeue_style( $handle );
+			}
+		}
+	}
+	if ( $wp_scripts && ! empty( $wp_scripts->queue ) ) {
+		foreach ( (array) $wp_scripts->queue as $handle ) {
+			if ( preg_match( '/^(elementor|e-agents)/', $handle ) ) {
+				wp_dequeue_script( $handle );
+			}
+		}
+	}
+}
+add_action( 'wp_print_styles', 'mk_dequeue_frontend_extras', 100 );
+add_action( 'wp_print_scripts', 'mk_dequeue_frontend_extras', 100 );
+add_action( 'wp_footer', 'mk_dequeue_frontend_extras', 1 );
+
+function mk_defer_theme_script( $tag, $handle, $src ) {
+	if ( 'munokolive' === $handle ) {
+		$tag = '<script src="' . esc_url( $src ) . '" defer></script>';
+	}
+	return $tag;
+}
+add_filter( 'script_loader_tag', 'mk_defer_theme_script', 10, 3 );
+
+function mk_remove_wp_embed() {
+	wp_deregister_script( 'wp-embed' );
+}
+add_action( 'wp_footer', 'mk_remove_wp_embed', 1 );
+
+/* -------------------------------------------------------------------------
+ * Référencement : description par défaut si Yoast n’en a pas
+ * ---------------------------------------------------------------------- */
+function mk_default_description() {
+	if ( is_singular() ) {
+		$post = get_queried_object();
+		if ( $post && ! empty( $post->post_excerpt ) ) {
+			return wp_strip_all_tags( $post->post_excerpt );
+		}
+		if ( $post && ! empty( $post->post_content ) ) {
+			$text = wp_strip_all_tags( strip_shortcodes( $post->post_content ) );
+			$text = trim( preg_replace( '/\s+/', ' ', $text ) );
+			if ( $text ) {
+				return wp_trim_words( $text, 24, '…' );
+			}
+		}
+	}
+	return __( 'Munokolive, plateforme internationale du talent gospel : Music, Media, Food. Découvrez notre vision, nos actions et rejoignez-nous.', 'munokolive' );
+}
+function mk_yoast_default_metadesc( $desc ) {
+	return $desc ? $desc : mk_default_description();
+}
+add_filter( 'wpseo_metadesc', 'mk_yoast_default_metadesc' );
+
+function mk_default_meta_tag() {
+	if ( defined( 'WPSEO_VERSION' ) ) {
+		return;
+	}
+	if ( is_singular() || is_front_page() ) {
+		echo '<meta name="description" content="' . esc_attr( mk_default_description() ) . '">' . "\n";
+	}
+}
+add_action( 'wp_head', 'mk_default_meta_tag', 2 );
 
 /* Coordonnées : liens téléphone et WhatsApp */
 function mk_phone_href() {
@@ -277,7 +377,7 @@ function mk_json_ld() {
 			'@type' => 'ContactPoint',
 			'telephone' => preg_replace( '/[^0-9+]/', '', mk_option( 'topbar_phone' ) ),
 			'contactType' => 'customer service',
-			'areaServed' => 'CI',
+			'areaServed' => __( 'Afrique', 'munokolive' ),
 			'availableLanguage' => array( 'fr' ),
 		),
 	);
