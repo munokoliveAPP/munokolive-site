@@ -275,6 +275,7 @@
   function renderMessenger() {
     var onlineCount = Object.keys(state.online).length;
     var html = '';
+    html += '<div class="mk-mobile-tabs"><button data-tab="rooms">Salons</button><button data-tab="thread" class="is-active">Tchat</button><button data-tab="people">Personnes</button></div>';
     html += '<div class="mk-messenger">';
     // sidebar
     html += '<aside class="mk-ms-sidebar">';
@@ -372,7 +373,10 @@
       html += '<div class="time">' + esc(timeStr(m.created_at)) + '</div>';
       html += '</div></div>';
     });
-    box.innerHTML = html || '<div class="mk-chat-empty">Aucun message. Soyez le premier !</div>';
+    var moreBtn = (state.mode === 'room' && state.messages.length >= 80) ? '<button class="mk-load-more" id="mk-load-more">⬆ Charger les messages précédents</button>' : '';
+    box.innerHTML = (moreBtn ? moreBtn : '') + (html || '<div class="mk-chat-empty">Aucun message. Soyez le premier !</div>');
+    var lm = document.getElementById('mk-load-more');
+    if (lm) lm.addEventListener('click', loadOlderMessages);
   }
 
   function renderChips() {
@@ -513,6 +517,19 @@
     if (search) search.addEventListener('input', function () { state.memberSearch = search.value; renderPeople(); });
     var surprise = document.getElementById('mk-surprise');
     if (surprise) surprise.addEventListener('click', surpriseMe);
+    document.querySelectorAll('.mk-mobile-tabs button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        document.querySelectorAll('.mk-mobile-tabs button').forEach(function (x) { x.classList.remove('is-active'); });
+        b.classList.add('is-active');
+        var tab = b.getAttribute('data-tab');
+        var sidebar = document.querySelector('.mk-ms-sidebar');
+        var people = document.querySelector('.mk-ms-people');
+        var thread = document.querySelector('.mk-ms-thread');
+        if (sidebar) sidebar.classList.toggle('is-open', tab === 'rooms');
+        if (people) people.classList.toggle('is-open', tab === 'people');
+        if (thread) thread.style.display = (tab === 'thread') ? '' : 'none';
+      });
+    });
     var emojiBtn = document.getElementById('mk-emoji-btn');
     var emojiPanel = document.getElementById('mk-emoji-panel');
     if (emojiBtn && emojiPanel) {
@@ -577,6 +594,22 @@
     typingTimer = setTimeout(function () {
       if (state.presence) state.presence.track({ user_id: state.session.user.id, typing: false, name: fullName(state.profile) });
     }, 1500);
+  }
+
+  async function loadOlderMessages() {
+    if (state.mode !== 'room') return;
+    if (!state.messages.length) return;
+    var oldest = state.messages[0].created_at;
+    var res = await client.from('messages')
+      .select('id, content, image_url, created_at, user_id, profiles(first_name,last_name,avatar_url,category,profession)')
+      .eq('room', state.room)
+      .lt('created_at', oldest)
+      .order('created_at', { ascending: true })
+      .limit(80);
+    if (res.data && res.data.length) {
+      state.messages = res.data.concat(state.messages);
+      renderMessages();
+    }
   }
 
   async function subscribeRoom(room) {
