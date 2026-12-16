@@ -8,7 +8,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'MK_VERSION', '2.4.0' );
+define( 'MK_VERSION', '2.4.1' );
 
 /* -------------------------------------------------------------------------
  * Réglages du thème
@@ -209,6 +209,17 @@ function mk_default_meta_tag() {
 	}
 }
 add_action( 'wp_head', 'mk_default_meta_tag', 2 );
+
+/* Fichier de clé IndexNow : permet aux moteurs (Bing, Yandex…) d’être prévenus
+ * des nouveaux contenus pour une indexation plus rapide. */
+function mk_indexnow_key_file() {
+	if ( isset( $_SERVER['REQUEST_URI'] ) && false !== strpos( $_SERVER['REQUEST_URI'], '/munokoliveindexnow2026key.txt' ) ) {
+		header( 'Content-Type: text/plain; charset=utf-8' );
+		echo 'munokoliveindexnow2026key';
+		exit;
+	}
+}
+add_action( 'init', 'mk_indexnow_key_file', 0 );
 
 /* Coordonnées : liens téléphone et WhatsApp */
 function mk_phone_href() {
