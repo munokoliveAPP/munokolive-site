@@ -8,7 +8,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'MK_VERSION', '2.6.1' );
+define( 'MK_VERSION', '2.6.2' );
 
 /* -------------------------------------------------------------------------
  * Réglages du thème
@@ -205,6 +205,28 @@ function mk_default_meta_tag() {
 	}
 }
 add_action( 'wp_head', 'mk_default_meta_tag', 2 );
+
+/* -------------------------------------------------------------------------
+ * Nettoyage automatique du cache
+ * - Tous les jours à 3 h : cache des pages + anciennes données temporaires.
+ * - À chaque publication ou mise à jour, WP Super Cache vide déjà la page.
+ * ---------------------------------------------------------------------- */
+function mk_schedule_cache_clean() {
+	if ( ! wp_next_scheduled( 'mk_daily_cache_clean' ) ) {
+		wp_schedule_event( strtotime( 'tomorrow 03:00' ), 'daily', 'mk_daily_cache_clean' );
+	}
+}
+add_action( 'init', 'mk_schedule_cache_clean' );
+
+function mk_daily_cache_clean() {
+	if ( function_exists( 'wp_cache_clear_cache' ) ) {
+		wp_cache_clear_cache();
+	}
+	if ( function_exists( 'delete_expired_transients' ) ) {
+		delete_expired_transients( true );
+	}
+}
+add_action( 'mk_daily_cache_clean', 'mk_daily_cache_clean' );
 
 /* Données structurées FAQ pour la page Questions fréquentes */
 function mk_faq_schema() {
