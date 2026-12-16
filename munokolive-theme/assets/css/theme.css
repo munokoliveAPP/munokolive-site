@@ -1015,3 +1015,9 @@ html{scroll-padding-top:100px}
   .mk-board-form-wrap{padding:1rem}
   .mk-q-item{padding:1.1rem}
 }
+
+/* Genres musicaux (Munokolive Music) */
+.mk-genres-wrap{margin:1.2rem 0 2rem}
+.mk-genres{margin-top:1rem;max-height:430px;overflow:auto;padding:.2rem .7rem .2rem 0}
+.mk-genres p{font-size:.9rem;line-height:1.8;color:#3F5471;margin:0}
+.mk-genres strong{color:var(--ink);font-weight:700}
