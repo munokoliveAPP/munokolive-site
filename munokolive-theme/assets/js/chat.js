@@ -15,12 +15,12 @@
   var client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
   var ROOMS = [
-    { slug: 'musicien', label: 'Musiciens' },
+    { slug: 'musicien', label: 'Musicien & instrumentiste' },
     { slug: 'chantre', label: 'Chantres' },
     { slug: 'homme_de_dieu', label: 'Hommes de Dieu' },
     { slug: 'partenaire', label: 'Partenaires' }
   ];
-  var CAT_LABEL = { musicien: 'Musicien', chantre: 'Chantre', homme_de_dieu: 'Homme de Dieu', partenaire: 'Partenaire' };
+  var CAT_LABEL = { musicien: 'Musicien & instrumentiste', chantre: 'Chantre', homme_de_dieu: 'Homme de Dieu', partenaire: 'Partenaire' };
   function isProfileComplete(p) { return !!(p && p.first_name && p.last_name && p.category); }
 
   var state = {
@@ -33,7 +33,8 @@
     dmPartner: null,
     mode: 'room', // room | dm
     members: [],
-    online: {}, // userId -> meta
+    online: {},
+    myLocation: null, // userId -> meta
     typing: {},
     channel: null,
     presence: null,
@@ -405,7 +406,7 @@
       if (m.status && m.status !== 'approved') return false;
       if (state.memberFilter !== 'all' && m.category !== state.memberFilter) return false;
       if (!q) return true;
-      return (fullName(m) + ' ' + (m.profession || '') + ' ' + (m.commune || '') + ' ' + (m.quartier || '')).toLowerCase().indexOf(q) !== -1;
+      return (fullName(m) + ' ' + (m.profession || '') + ' ' + (m.commune || '') + ' ' + (m.quartier || '') + ' ' + (m.church || '')).toLowerCase().indexOf(q) !== -1;
     });
     // online first
     list.sort(function (a, b) {
@@ -419,7 +420,16 @@
       var on = !!state.online[m.id];
       html += '<div class="mk-person" data-id="' + m.id + '">';
       html += '<div class="avatar-wrap"><img src="' + esc(avatarUrl(m)) + '" alt=""><span class="dot' + (on ? ' on' : '') + '"></span></div>';
-      html += '<div class="info"><div class="name">' + esc(fullName(m)) + '</div><div class="meta">' + esc(CAT_LABEL[m.category] || '') + (m.gender ? ' · ' + (m.gender === 'femme' ? '♀' : '♂') : '') + (m.profession ? ' · ' + esc(m.profession) : '') + '</div></div>';
+      var loc = state.online[m.id];
+      var dist = '';
+      if (loc && loc.lat && loc.lng && state.myLocation) {
+        var R = 6371, dLat = (loc.lat - state.myLocation.lat) * Math.PI / 180, dLng = (loc.lng - state.myLocation.lng) * Math.PI / 180;
+        var a = Math.sin(dLat/2)*Math.sin(dLat/2) + Math.cos(state.myLocation.lat*Math.PI/180)*Math.cos(loc.lat*Math.PI/180)*Math.sin(dLng/2)*Math.sin(dLng/2);
+        var km = (R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))).toFixed(1);
+        dist = ' · 📍 ' + km + ' km';
+      }
+      if (m.church) dist += (dist ? '' : ' · ') + ' ⛪ ' + esc(m.church);
+      html += '<div class="info"><div class="name">' + esc(fullName(m)) + '</div><div class="meta">' + esc(CAT_LABEL[m.category] || '') + (m.gender ? ' · ' + (m.gender === 'femme' ? '♀' : '♂') : '') + (m.profession ? ' · ' + esc(m.profession) : '') + dist + '</div></div>';
       if (isMod()) html += '<button class="mk-mini" data-block="' + m.id + '" title="Bloquer">🚫</button>';
       html += '</div>';
     });
@@ -697,12 +707,22 @@
       })
       .subscribe(async function (status) {
         if (status === 'SUBSCRIBED') {
-          await state.globalPresence.track({
+          var meta = {
             user_id: state.session.user.id,
             name: fullName(state.profile),
             avatar_url: state.profile.avatar_url,
             category: state.profile.category
-          });
+          };
+          if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(function (pos) {
+              state.myLocation = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+              meta.lat = pos.coords.latitude;
+              meta.lng = pos.coords.longitude;
+              if (state.globalPresence) state.globalPresence.track(meta);
+              renderPeople();
+            }, function () { /* location denied */ }, { enableHighAccuracy: true, timeout: 8000 });
+          }
+          await state.globalPresence.track(meta);
         }
       });
   }
@@ -803,6 +823,13 @@
     if (m.gender) html += '<div class="info">' + (m.gender === 'femme' ? '👩 Femme' : '👨 Homme') + '</div>';
     if (m.church) html += '<div class="info">⛪ ' + esc(m.church) + '</div>';
     if (m.phone) html += '<div class="info">📞 ' + esc(m.phone) + '</div>';
+    var ol = state.online[m.id];
+    if (ol && ol.lat && ol.lng && state.myLocation) {
+      var R2 = 6371, dLat2 = (ol.lat - state.myLocation.lat) * Math.PI / 180, dLng2 = (ol.lng - state.myLocation.lng) * Math.PI / 180;
+      var a2 = Math.sin(dLat2/2)*Math.sin(dLat2/2) + Math.cos(state.myLocation.lat*Math.PI/180)*Math.cos(ol.lat*Math.PI/180)*Math.sin(dLng2/2)*Math.sin(dLng2/2);
+      var km2 = (R2 * 2 * Math.atan2(Math.sqrt(a2), Math.sqrt(1 - a2))).toFixed(1);
+      html += '<div class="info">📍 à ' + km2 + ' km</div>';
+    }
     html += '<div class="info">' + esc((m.commune || '') + (m.quartier ? ' · ' + m.quartier : '')) + '</div>';
     if (m.bio) html += '<div class="info" style="margin-top:.5rem">' + esc(m.bio) + '</div>';
     html += '<div class="info" style="margin-top:.5rem;color:' + (on ? '#16a34a' : '#9ca3af') + '">' + (on ? '● En ligne' : '○ Hors ligne') + '</div>';

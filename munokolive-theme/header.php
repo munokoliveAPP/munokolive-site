@@ -21,6 +21,8 @@ if ( has_nav_menu( 'primary' ) ) {
 	<meta charset="<?php bloginfo( 'charset' ); ?>">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<meta name="theme-color" content="#02050F">
+	<link rel="manifest" href="<?php echo esc_url( get_template_directory_uri() . '/manifest.json' ); ?>">
+	<link rel="apple-touch-icon" href="<?php echo esc_url( get_template_directory_uri() . '/assets/img/logo.png' ); ?>">
 	<link rel="profile" href="https://gmpg.org/xfn/11">
 	<script>
 	(function(){try{
