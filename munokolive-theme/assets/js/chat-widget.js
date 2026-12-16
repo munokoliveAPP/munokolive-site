@@ -13,10 +13,11 @@
     st.id = 'mk-widget-style';
     st.textContent = [
       '.mk-float-widget{position:fixed;bottom:22px;right:22px;z-index:9998;display:flex;align-items:center;gap:.6rem;font-family:inherit}',
-      '.mk-float-btn{display:flex;align-items:center;gap:.5rem;padding:.7rem 1.1rem;border:none;border-radius:999px;background:linear-gradient(135deg,#0A1E82,#1e3a8a);color:#fff;font-weight:700;cursor:pointer;box-shadow:0 8px 24px rgba(10,30,130,.35);transition:.25s;font-size:.9rem;text-decoration:none}',
-      '.mk-float-btn:hover{transform:translateY(-3px);box-shadow:0 12px 30px rgba(10,30,130,.45)}',
-      '.mk-float-btn .icon{font-size:1.1rem}',
-      '.mk-float-avatar{position:relative;width:52px;height:52px;border-radius:50%;border:3px solid #FFD400;box-shadow:0 6px 20px rgba(10,30,130,.35);overflow:hidden;cursor:pointer;transition:.25s;background:#fff}',
+      '.mk-float-avatar{position:relative;width:62px;height:62px;border-radius:50%;border:3px solid #FFD400;box-shadow:0 0 0 6px rgba(255,212,0,.18),0 10px 30px rgba(10,30,130,.4);overflow:hidden;cursor:pointer;transition:.3s;background:linear-gradient(135deg,#0A1E82,#FF5A00);padding:3px}',
+      '.mk-float-avatar:hover{transform:scale(1.12) translateY(-4px);box-shadow:0 0 0 10px rgba(255,212,0,.25),0 14px 40px rgba(10,30,130,.5)}',
+      '.mk-float-avatar img{width:100%;height:100%;border-radius:50%;object-fit:cover;border:2px solid #fff}',
+      '.mk-float-avatar::before{content:"";position:absolute;inset:-6px;border-radius:50%;background:conic-gradient(from 0deg,#FFD400,#FF5A00,#F50505,#0A1E82,#FFD400);animation:mkFloatSpin 4s linear infinite;opacity:.6;z-index:-1}',
+      '@keyframes mkFloatSpin{to{transform:rotate(360deg)}}',
       '.mk-float-avatar:hover{transform:scale(1.08)}',
       '.mk-float-avatar img{width:100%;height:100%;object-fit:cover}',
       '.mk-float-badge{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:linear-gradient(135deg,#FF5A00,#F50505);color:#fff;font-size:.7rem;font-weight:800;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.3);border:2px solid #fff}',
@@ -35,9 +36,8 @@
     return wrap;
   }
 
-  function renderGuest(wrap) {
-    wrap.innerHTML = '<a class="mk-float-btn" href="' + TCHAT_URL + '"><span class="icon">💬</span> Tchat membres</a>';
-  }
+  function removeWidget(wrap) { if (wrap && wrap.parentNode) wrap.parentNode.removeChild(wrap); }
+  // (no guest widget: only connected users see it)
 
   function renderMember(wrap, profile, onlineCount) {
     var avatar = (profile && profile.avatar_url) ? profile.avatar_url : FALLBACK_AVATAR;
@@ -60,7 +60,7 @@
 
     client.auth.getSession().then(function (res) {
       var session = res.data.session;
-      if (!session) { renderGuest(wrap); return; }
+      if (!session) { removeWidget(wrap); return; }
       client.from('profiles').select('*').eq('id', session.user.id).single().then(function (r) {
         var profile = r.data;
         var onlineCount = 1;

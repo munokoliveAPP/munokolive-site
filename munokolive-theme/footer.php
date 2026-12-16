@@ -110,7 +110,7 @@
 	</div>
 </footer>
 
-<?php if ( mk_whatsapp_url() ) : ?>
+<?php if ( mk_whatsapp_url() && is_page( 'contact' ) ) : ?>
 	<a class="wa-float" href="<?php echo esc_url( mk_whatsapp_url() ); ?>" target="_blank" rel="noopener" aria-label="<?php esc_attr_e( 'Écrire sur WhatsApp', 'munokolive' ); ?>">
 		<?php echo mk_icon( 'whatsapp', 22 ); // phpcs:ignore ?>
 		<span><?php esc_html_e( 'WhatsApp', 'munokolive' ); ?></span>

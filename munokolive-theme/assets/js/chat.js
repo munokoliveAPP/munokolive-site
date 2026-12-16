@@ -21,6 +21,7 @@
     { slug: 'partenaire', label: 'Partenaires' }
   ];
   var CAT_LABEL = { musicien: 'Musicien', chantre: 'Chantre', homme_de_dieu: 'Homme de Dieu', partenaire: 'Partenaire' };
+  function isProfileComplete(p) { return !!(p && p.first_name && p.last_name && p.category); }
 
   var state = {
     session: null,
@@ -94,6 +95,8 @@
     html += '<div class="field"><label>Mot de passe</label><input type="password" id="mk-login-pwd" autocomplete="current-password"></div>';
     html += '<button class="submit" id="mk-login-btn">Se connecter</button>';
     html += '<div class="err" id="mk-login-err"></div>';
+    html += '<div style="margin-top:.8rem;text-align:center"><button type="button" id="mk-magic-btn" style="background:none;border:none;color:#0A1E82;text-decoration:underline;cursor:pointer;font-size:.85rem">Recevoir un lien de connexion par e-mail (1 clic)</button></div>';
+    html += '<div class="ok" id="mk-magic-ok"></div>';
     html += '</div>';
     html += '<div id="mk-auth-signup" style="display:none">';
     html += '<div class="row"><div class="field"><label>Prénom *</label><input id="mk-su-first"></div><div class="field"><label>Nom</label><input id="mk-su-last"></div></div>';
@@ -125,6 +128,7 @@
     });
     document.getElementById('mk-login-btn').addEventListener('click', doLogin);
     document.getElementById('mk-signup-btn').addEventListener('click', doSignup);
+    document.getElementById('mk-magic-btn').addEventListener('click', doMagicLink);
   }
 
   async function doLogin() {
@@ -138,6 +142,20 @@
     btn.disabled = false; btn.textContent = 'Se connecter';
     if (res.error) { err.textContent = res.error.message; return; }
     await afterAuth(res.data.session);
+  }
+
+  async function doMagicLink() {
+    var email = document.getElementById('mk-login-email').value.trim();
+    var ok = document.getElementById('mk-magic-ok');
+    var err = document.getElementById('mk-login-err');
+    err.textContent = ''; ok.textContent = '';
+    if (!email) { err.textContent = 'Entrez votre e-mail.'; return; }
+    var btn = document.getElementById('mk-magic-btn');
+    btn.disabled = true; btn.textContent = 'Envoi…';
+    var res = await client.auth.signInWithOtp({ email: email, options: { emailRedirectTo: window.location.origin + '/tchat/' } });
+    btn.disabled = false; btn.textContent = 'Recevoir un lien de connexion par e-mail (1 clic)';
+    if (res.error) { err.textContent = res.error.message; return; }
+    ok.textContent = 'Lien envoyé. Ouvrez votre boîte mail et cliquez sur le lien pour vous connecter.';
   }
 
   async function doSignup() {
@@ -190,6 +208,13 @@
     state.profile = r.data || null;
     if (state.profile) {
       if (state.profile.status === 'approved') {
+        if (!isProfileComplete(state.profile)) {
+          state.forceProfile = true;
+          state.view = 'profile';
+          render();
+          return;
+        }
+        state.forceProfile = false;
         state.room = state.profile.category || 'musicien';
         state.view = 'chat';
         await loadMembers();
@@ -621,6 +646,7 @@
     var p = state.profile;
     var html = '';
     html += '<div class="mk-chat-card mk-chat-profile">';
+    if (state.forceProfile) html += '<div class="mk-chat-notice ok" style="display:block;margin-bottom:1rem">Complétez votre profil (prénom, nom, catégorie) pour participer au tchat.</div>';
     html += '<h2 style="color:#0A1E82;margin-top:0">Mon profil</h2>';
     html += '<div class="avatar-row"><img id="mk-prof-avatar-img" src="' + esc(avatarUrl(p)) + '" alt=""><div><input type="file" id="mk-prof-avatar-file" accept="image/*"><br><small>Photo de profil</small></div></div>';
     html += '<div class="grid">';
@@ -638,13 +664,13 @@
     html += '<div class="field"><label>Présentation</label><textarea id="mk-p-bio" rows="3">' + esc(p.bio || '') + '</textarea></div>';
     html += '<div style="display:flex;gap:.5rem;margin-top:1rem;flex-wrap:wrap">';
     html += '<button class="mk-chat-chip" id="mk-p-save" style="background:#FF5A00;color:#fff;border:none">Enregistrer</button>';
-    html += '<button class="mk-chat-chip" id="mk-p-back">Retour au tchat</button>';
+    if (!state.forceProfile) html += '<button class="mk-chat-chip" id="mk-p-back">Retour au tchat</button>';
     html += '</div>';
     html += '<div class="mk-chat-notice" id="mk-p-notice" style="display:none;margin-top:.75rem"></div>';
     html += '</div>';
     container.innerHTML = html;
     document.getElementById('mk-p-save').addEventListener('click', saveProfile);
-    document.getElementById('mk-p-back').addEventListener('click', function () { state.view = 'chat'; render(); });
+    var backBtn = document.getElementById('mk-p-back'); if (backBtn) backBtn.addEventListener('click', function () { state.view = 'chat'; render(); });
   }
 
   async function saveProfile() {
@@ -669,6 +695,7 @@
     state.profile = r.data || state.profile;
     await loadMembers();
     notice.className = 'mk-chat-notice ok'; notice.textContent = 'Profil enregistré.'; notice.style.display = '';
+    if (state.forceProfile) { state.forceProfile = false; await afterAuth(state.session); }
   }
 
   // ---------- MEMBER CARD ----------
