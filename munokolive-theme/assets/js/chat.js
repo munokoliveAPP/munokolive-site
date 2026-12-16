@@ -314,9 +314,12 @@
     html += '<div class="mk-ms-messages" id="mk-messages"></div>';
     html += '<div class="mk-ms-typing" id="mk-typing"></div>';
     html += '<div class="mk-ms-composer">';
+    html += '<button type="button" id="mk-emoji-btn" title="Emojis">😊</button>';
+    html += '<label class="mk-img-btn" title="Image"><input type="file" id="mk-img-file" accept="image/*" hidden>📷</label>';
     html += '<textarea id="mk-input" placeholder="Écrire un message…" rows="1"></textarea>';
     html += '<button id="mk-send">➤</button>';
     html += '</div>';
+    html += '<div class="mk-emoji-panel" id="mk-emoji-panel" style="display:none"></div>';
     html += '</section>';
 
     // people
@@ -362,7 +365,10 @@
       html += '<img class="avatar" src="' + esc(avatarUrl(p)) + '" alt="">';
       html += '<div class="bubble-wrap">';
       if (!mine) html += '<div class="name">' + esc(fullName(p)) + '</div>';
-      html += '<div class="bubble">' + esc(m.content) + '</div>';
+      var bubble = '';
+      if (m.content) bubble += esc(m.content);
+      if (m.image_url) bubble += (bubble ? '<br>' : '') + '<img class="mk-msg-img" src="' + esc(m.image_url) + '" alt="image" loading="lazy">';
+      html += '<div class="bubble">' + (bubble || '📷') + '</div>';
       html += '<div class="time">' + esc(timeStr(m.created_at)) + '</div>';
       html += '</div></div>';
     });
@@ -507,19 +513,51 @@
     if (search) search.addEventListener('input', function () { state.memberSearch = search.value; renderPeople(); });
     var surprise = document.getElementById('mk-surprise');
     if (surprise) surprise.addEventListener('click', surpriseMe);
+    var emojiBtn = document.getElementById('mk-emoji-btn');
+    var emojiPanel = document.getElementById('mk-emoji-panel');
+    if (emojiBtn && emojiPanel) {
+      if (!emojiPanel.dataset.built) {
+        emojiPanel.innerHTML = EMOJIS.map(function (e) { return '<button type="button" class="mk-emoji">' + e + '</button>'; }).join('');
+        emojiPanel.dataset.built = '1';
+      }
+      emojiBtn.addEventListener('click', function () { emojiPanel.style.display = emojiPanel.style.display === 'none' ? 'flex' : 'none'; });
+      emojiPanel.addEventListener('click', function (e) {
+        if (e.target.classList.contains('mk-emoji')) {
+          var inp = document.getElementById('mk-input');
+          if (inp) { inp.value += e.target.textContent; inp.focus(); }
+          emojiPanel.style.display = 'none';
+        }
+      });
+    }
+  }
+
+  var EMOJIS = ['😀','😂','🥰','😎','🤔','👍','🙏','🔥','❤️','🎉','😭','😡','🤝','💪','👏','🙌','✨','🌟','💯','🎵','🎶','🙌','👏','🙏','😂','😊','😍','🤩','😘','🥰','😎','🤗','🙂','😉','😋','😛','😜','🤪','😏','😒','😞','😔','😟','😕','🙁','☹️','😣','😖','😫','😩','🥺','😢','😤','😠','😡','🤬','🤯','😳','🥵','🥶','😱','😨','😰','😥','😓','🤗','🤔','🤭','🤫','🤥','😶','😐','😑','😬','🙄','😯','😦','😧','😮','😲','🥱','😴','🤤','😪','😵','🤐','🥴','🤢','🤮','🤧','😷','🤒','🤕','🤑','🤠','😈','👿','👹','👺','🤡','👻','💀','👽','🤖','🎃','😺','😸','😹','😻','😼','😽','🙀','😿','😾'];
+
+  async function uploadChatImage(file) {
+    var uid = state.session.user.id;
+    var ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
+    var path = uid + '/' + Date.now() + '.' + ext;
+    var res = await client.storage.from('chat-images').upload(path, file, { cacheControl: '3600', upsert: false });
+    if (res.error) { alert('Erreur image : ' + res.error.message); return null; }
+    var pub = client.storage.from('chat-images').getPublicUrl(path);
+    return pub.data.publicUrl;
   }
 
   async function sendMessage() {
     var input = document.getElementById('mk-input');
     if (!input) return;
     var text = input.value.trim();
-    if (!text) return;
+    var fileInput = document.getElementById('mk-img-file');
+    var file = fileInput && fileInput.files && fileInput.files[0];
+    if (!text && !file) return;
     var btn = document.getElementById('mk-send');
     if (btn) btn.disabled = true;
+    var imageUrl = null;
+    if (file) { imageUrl = await uploadChatImage(file); if (fileInput) fileInput.value = ''; }
     if (state.mode === 'room') {
-      await client.from('messages').insert({ room: state.room, user_id: state.session.user.id, content: text });
+      await client.from('messages').insert({ room: state.room, user_id: state.session.user.id, content: text, image_url: imageUrl });
     } else if (state.dmPartner) {
-      await client.from('direct_messages').insert({ sender_id: state.session.user.id, recipient_id: state.dmPartner.id, content: text });
+      await client.from('direct_messages').insert({ sender_id: state.session.user.id, recipient_id: state.dmPartner.id, content: text, image_url: imageUrl });
     }
     input.value = '';
     if (btn) btn.disabled = false;
@@ -548,7 +586,7 @@
     renderMessenger();
 
     var res = await client.from('messages')
-      .select('id, content, created_at, user_id, profiles(first_name,last_name,avatar_url,category,profession)')
+      .select('id, content, image_url, created_at, user_id, profiles(first_name,last_name,avatar_url,category,profession)')
       .eq('room', room)
       .order('created_at', { ascending: true })
       .limit(80);
