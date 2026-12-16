@@ -8,7 +8,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'MK_VERSION', '2.6.2' );
+define( 'MK_VERSION', '2.6.3' );
 
 /* -------------------------------------------------------------------------
  * Réglages du thème
@@ -227,6 +227,50 @@ function mk_daily_cache_clean() {
 	}
 }
 add_action( 'mk_daily_cache_clean', 'mk_daily_cache_clean' );
+
+/* -------------------------------------------------------------------------
+ * Purge du cache Cloudflare après publication ou modification.
+ * La zone et la clé sont dans wp-config.php (MK_CF_ZONE, MK_CF_TOKEN).
+ * Elles ne sont jamais dans ce dépôt public.
+ * ---------------------------------------------------------------------- */
+function mk_cloudflare_purge() {
+	if ( ! defined( 'MK_CF_ZONE' ) || ! defined( 'MK_CF_TOKEN' ) ) {
+		return;
+	}
+	$response = wp_remote_post(
+		'https://api.cloudflare.com/client/v4/zones/' . MK_CF_ZONE . '/purge_cache',
+		array(
+			'timeout' => 8,
+			'headers' => array(
+				'Authorization' => 'Bearer ' . MK_CF_TOKEN,
+				'Content-Type'  => 'application/json',
+			),
+			'body'    => wp_json_encode( array( 'purge_everything' => true ) ),
+		)
+	);
+	if ( is_wp_error( $response ) ) {
+		error_log( 'MK Cloudflare purge: ' . $response->get_error_message() );
+	}
+}
+
+function mk_purge_on_save( $post_id, $post ) {
+	if ( wp_is_post_revision( $post_id ) || wp_is_post_autosave( $post_id ) ) {
+		return;
+	}
+	if ( 'publish' !== $post->post_status ) {
+		return;
+	}
+	mk_cloudflare_purge();
+}
+add_action( 'save_post', 'mk_purge_on_save', 20, 2 );
+
+function mk_purge_on_delete( $post_id ) {
+	if ( 'publish' === get_post_status( $post_id ) ) {
+		mk_cloudflare_purge();
+	}
+}
+add_action( 'wp_trash_post', 'mk_purge_on_delete' );
+add_action( 'before_delete_post', 'mk_purge_on_delete' );
 
 /* Données structurées FAQ pour la page Questions fréquentes */
 function mk_faq_schema() {
