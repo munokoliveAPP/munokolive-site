@@ -50,6 +50,12 @@ function munokolive_setup() {
 	) );
 }
 add_action( 'after_setup_theme', 'munokolive_setup' );
+/* Masquer la barre d'admin WordPress pour tout le monde sauf les super admins. */
+add_action( 'after_setup_theme', function () {
+	if ( ! current_user_can( 'manage_options' ) ) {
+		show_admin_bar( false );
+	}
+} );
 
 /* -------------------------------------------------------------------------
  * Styles et scripts

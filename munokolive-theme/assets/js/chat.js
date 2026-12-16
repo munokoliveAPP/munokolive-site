@@ -664,7 +664,8 @@
     if (state.forceProfile) html += '<div class="mk-chat-notice ok" style="display:block;margin-bottom:1rem">Complétez votre profil (prénom, nom, catégorie) pour participer au tchat.</div>';
     html += '<h2 style="color:#0A1E82;margin-top:0">Mon profil</h2>';
     html += '<div class="avatar-row"><img id="mk-prof-avatar-img" src="' + esc(avatarUrl(p)) + '" alt=""><div><input type="file" id="mk-prof-avatar-file" accept="image/*"><br><small>Photo de profil</small></div></div>';
-    html += '<div class="grid">';
+    html += '<div class="field"><label>E-mail (non modifiable)</label><input value="' + esc(p.email || '') + '" disabled style="background:#f3f4f6;color:#6b7280"></div>';
+    html += '<div class="grid">'
     html += '<div class="field"><label>Prénom</label><input id="mk-p-first" value="' + esc(p.first_name || '') + '"></div>';
     html += '<div class="field"><label>Nom</label><input id="mk-p-last" value="' + esc(p.last_name || '') + '"></div>';
     html += '<div class="field"><label>Catégorie</label><select id="mk-p-cat">';
@@ -673,6 +674,7 @@
     html += '<div class="field"><label>Sexe</label><select id="mk-p-gender"><option value="">—</option><option value="homme"' + (p.gender === 'homme' ? ' selected' : '') + '>Homme</option><option value="femme"' + (p.gender === 'femme' ? ' selected' : '') + '>Femme</option></select></div>';
     html += '<div class="field"><label>Nom de l’église</label><input id="mk-p-church" value="' + esc(p.church || '') + '" placeholder="Votre église"></div>';
     html += '<div class="field"><label>Métier / profession</label><input id="mk-p-prof" value="' + esc(p.profession || '') + '"></div>';
+    html += '<div class="field"><label>Téléphone</label><input id="mk-p-phone" type="tel" value="' + esc(p.phone || '') + '" placeholder="+225 ..."></div>';
     html += '<div class="field"><label>Commune</label><input id="mk-p-commune" value="' + esc(p.commune || '') + '"></div>';
     html += '<div class="field"><label>Quartier</label><input id="mk-p-quartier" value="' + esc(p.quartier || '') + '"></div>';
     html += '</div>';
@@ -698,6 +700,7 @@
       gender: document.getElementById('mk-p-gender').value,
       church: document.getElementById('mk-p-church').value.trim(),
       profession: document.getElementById('mk-p-prof').value.trim(),
+      phone: document.getElementById('mk-p-phone').value.trim(),
       commune: document.getElementById('mk-p-commune').value.trim(),
       quartier: document.getElementById('mk-p-quartier').value.trim(),
       bio: document.getElementById('mk-p-bio').value.trim()
@@ -727,6 +730,7 @@
     html += '<div class="info">' + esc(m.profession || '—') + '</div>';
     if (m.gender) html += '<div class="info">' + (m.gender === 'femme' ? '👩 Femme' : '👨 Homme') + '</div>';
     if (m.church) html += '<div class="info">⛪ ' + esc(m.church) + '</div>';
+    if (m.phone) html += '<div class="info">📞 ' + esc(m.phone) + '</div>';
     html += '<div class="info">' + esc((m.commune || '') + (m.quartier ? ' · ' + m.quartier : '')) + '</div>';
     if (m.bio) html += '<div class="info" style="margin-top:.5rem">' + esc(m.bio) + '</div>';
     html += '<div class="info" style="margin-top:.5rem;color:' + (on ? '#16a34a' : '#9ca3af') + '">' + (on ? '● En ligne' : '○ Hors ligne') + '</div>';
