@@ -22,6 +22,16 @@ if ( has_nav_menu( 'primary' ) ) {
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<meta name="theme-color" content="#02050F">
 	<link rel="profile" href="https://gmpg.org/xfn/11">
+	<script>
+	(function(){try{
+		var q=new URLSearchParams(location.search),l=q.get('lang');
+		if(l==='fr'||l==='en'){document.cookie='mk_lang='+l+';path=/;max-age=31536000;samesite=lax';return;}
+		var m=document.cookie.match(/(?:^|;\s*)mk_lang=(fr|en)/);
+		var want=m?m[1]:(((navigator.language||'fr').toLowerCase().indexOf('fr')===0)?'fr':'en');
+		var cur=(document.documentElement.lang||'fr').toLowerCase();
+		if((want==='en'&&cur.indexOf('en')!==0)||(want==='fr'&&cur.indexOf('en')===0)){location.replace(location.pathname+'?lang='+want+location.hash);}
+	}catch(e){}})();
+	</script>
 	<?php wp_head(); ?>
 </head>
 
@@ -55,11 +65,7 @@ if ( has_nav_menu( 'primary' ) ) {
 		</div>
 		<div class="topbar-contact">
 			<div class="topbar-socials"><?php echo mk_social_links(); // phpcs:ignore ?></div>
-			<div class="lang-switch" aria-label="<?php esc_attr_e( 'Langue', 'munokolive' ); ?>">
-				<a href="<?php echo esc_url( home_url( '/' ) ); ?>" class="active">FR</a>
-				<span>/</span>
-				<span title="<?php esc_attr_e( 'Version anglaise bientôt disponible', 'munokolive' ); ?>">EN</span>
-			</div>
+			<?php mk_lang_switcher(); ?>
 		</div>
 	</div>
 </div>

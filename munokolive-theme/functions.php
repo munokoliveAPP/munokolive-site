@@ -8,7 +8,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'MK_VERSION', '2.4.4' );
+define( 'MK_VERSION', '2.5.0' );
 
 /* -------------------------------------------------------------------------
  * Réglages du thème
@@ -195,10 +195,6 @@ function mk_default_description() {
 	}
 	return __( 'Munokolive, plateforme internationale du talent gospel : Music, Media, Food. Découvrez notre vision, nos actions et rejoignez-nous.', 'munokolive' );
 }
-function mk_yoast_default_metadesc( $desc ) {
-	return $desc ? $desc : mk_default_description();
-}
-add_filter( 'wpseo_metadesc', 'mk_yoast_default_metadesc' );
 
 function mk_default_meta_tag() {
 	if ( defined( 'WPSEO_VERSION' ) ) {
@@ -546,6 +542,7 @@ function mk_blog_label() {
 /* -------------------------------------------------------------------------
  * Contenu de démonstration (créé à l'activation du thème)
  * ---------------------------------------------------------------------- */
+require get_template_directory() . '/inc/i18n.php';
 require get_template_directory() . '/inc/customizer.php';
 require get_template_directory() . '/inc/contact-form.php';
 require get_template_directory() . '/inc/demo-content.php';
