@@ -172,6 +172,9 @@
 .mk-auth-divider::before{content:'';position:absolute;left:0;right:0;top:50%;height:1px;background:#e5e7eb}
 .mk-auth-divider span{position:relative;background:#fff;padding:0 .75rem;color:#6b7280;font-size:.8rem}
 
+.mk-welcome-toast{position:fixed;top:20px;left:50%;transform:translateX(-50%) translateY(-20px);background:linear-gradient(135deg,#0A1E82,#FF5A00);color:#fff;padding:.85rem 1.6rem;border-radius:999px;font-weight:700;box-shadow:0 10px 30px rgba(10,30,130,.4);z-index:9999;opacity:0;transition:.35s;pointer-events:none;font-size:.95rem}
+.mk-welcome-toast.is-show{opacity:1;transform:translateX(-50%) translateY(0)}
+
 /* floating bubbles background */
 .mk-bubbles-bg{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1}
 .mk-bubbles-bg span{position:absolute;bottom:-40px;border-radius:50%;background:radial-gradient(circle at 30% 30%,rgba(255,212,0,.35),rgba(255,90,0,.15));animation:mkRise 14s linear infinite;opacity:.6}

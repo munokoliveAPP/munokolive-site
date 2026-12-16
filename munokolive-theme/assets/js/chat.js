@@ -93,7 +93,6 @@
     html += '<div id="mk-auth-login">';
     html += '<div class="mk-social-login">';
     html += '<button type="button" id="mk-google-btn" class="mk-social-btn mk-social-google"><span class="mk-soc-icon">G</span> Continuer avec Google</button>';
-    html += '<button type="button" id="mk-fb-btn" class="mk-social-btn mk-social-fb"><span class="mk-soc-icon">f</span> Continuer avec Facebook</button>';
     html += '</div>';
     html += '<div class="mk-auth-divider"><span>ou par e-mail</span></div>';
     html += '<div class="field"><label>E-mail</label><input type="email" id="mk-login-email" autocomplete="email"></div>';
@@ -135,7 +134,6 @@
     document.getElementById('mk-signup-btn').addEventListener('click', doSignup);
     document.getElementById('mk-magic-btn').addEventListener('click', doMagicLink);
     document.getElementById('mk-google-btn').addEventListener('click', function () { doOAuth('google'); });
-    document.getElementById('mk-fb-btn').addEventListener('click', function () { doOAuth('facebook'); });
   }
 
   async function doLogin() {
@@ -238,6 +236,7 @@
         await subscribeRoom(state.room);
         render();
         enablePush();
+        showWelcome(state.profile.first_name || state.profile.email);
       } else {
         state.view = state.profile.status === 'blocked' ? 'blocked' : 'pending';
         render();
@@ -882,6 +881,15 @@
     if (Notification.permission === 'granted') {
       new Notification(title || 'Munokolive', { body: body, icon: FALLBACK_AVATAR });
     }
+  }
+
+  function showWelcome(name) {
+    var t = document.createElement('div');
+    t.className = 'mk-welcome-toast';
+    t.innerHTML = 'Bienvenue sur Munokolive, ' + esc(name) + ' ! 🎉';
+    document.body.appendChild(t);
+    setTimeout(function () { t.classList.add('is-show'); }, 50);
+    setTimeout(function () { t.classList.remove('is-show'); setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, 400); }, 4000);
   }
 
   // ---------- INIT ----------
