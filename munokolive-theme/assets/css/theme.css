@@ -968,3 +968,50 @@ html{scroll-padding-top:100px}
   .icon-box:hover,.card:hover,.post-card:hover,.social-card:hover,.pole-card:hover,.president-photo:hover img{transform:none}
   .btn:active{transform:none}
 }
+
+/* -------------------------------------------------------------------------
+ * Tableaux Munokolive Music : petites annonces et questions
+ * ---------------------------------------------------------------------- */
+.mk-board{margin:1.6rem 0 2.4rem}
+.mk-notice{border-radius:14px;padding:.95rem 1.15rem;margin-bottom:1.4rem;font-weight:600;font-size:.95rem;border:1px solid transparent}
+.mk-notice--ok{background:#F0F8F2;border-color:#2f8f5b;color:#1d5c3a}
+.mk-notice--error{background:#FDF2F1;border-color:#c0392b;color:#8e2a20}
+.mk-board-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:clamp(18px,2.4vw,28px);margin-bottom:2rem}
+.mk-board-card{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;display:flex;flex-direction:column;transition:.3s var(--ease)}
+.mk-board-card:hover{box-shadow:var(--shadow);transform:translateY(-3px)}
+.mk-board-media{aspect-ratio:16/10;overflow:hidden;background:var(--cream)}
+.mk-board-media img{width:100%;height:100%;object-fit:cover;display:block}
+.mk-board-body{padding:1.2rem 1.3rem 1.3rem;display:flex;flex-direction:column;gap:.6rem;flex:1}
+.mk-board-body h3{font-size:1.12rem;margin:0}
+.mk-board-text p{font-size:.94rem;color:#4E637C;margin:0 0 .5rem}
+.mk-board-text p:last-child{margin-bottom:0}
+.mk-board-meta{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem .7rem;margin-top:auto;font-size:.82rem;color:var(--muted)}
+.mk-board-avatar{width:30px;height:30px;border-radius:50%;object-fit:cover;border:2px solid var(--gold)}
+.mk-board-author{font-weight:600;color:var(--ink)}
+.mk-board-date::before{content:"·";margin-right:.5rem;color:var(--muted)}
+.mk-board-empty{background:var(--paper);border:1px dashed var(--line);border-radius:var(--radius);padding:1.4rem;color:#4E637C}
+.mk-board-form-wrap{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:1.1rem 1.3rem;margin-top:1.4rem}
+.mk-board-form-wrap summary{cursor:pointer;font-weight:700;font-family:var(--font-display);color:var(--ink);list-style:none;display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.mk-board-form-wrap summary::-webkit-details-marker{display:none}
+.mk-board-form-wrap summary::after{content:"+";font-size:1.4rem;line-height:1;color:var(--gold);flex-shrink:0}
+.mk-board-form-wrap[open] summary::after{content:"–"}
+.mk-board-form{margin-top:1.2rem}
+.mk-board-form input[type="file"]{font-size:.9rem;padding:.55rem;border:1px solid var(--line);border-radius:10px;background:#fff;width:100%}
+.mk-board-hint{font-size:.85rem;color:var(--muted);margin:.9rem 0 0}
+.mk-q-list{display:flex;flex-direction:column;gap:1.2rem}
+.mk-q-item{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:1.3rem 1.4rem;display:flex;flex-direction:column;gap:.55rem}
+.mk-q-title{font-size:1.1rem;margin:0}
+.mk-q-text p{font-size:.96rem;color:#3F5471;margin:0 0 .5rem}
+.mk-q-text p:last-child{margin-bottom:0}
+.mk-q-replies{border-left:3px solid var(--gold);padding:.3rem 0 .3rem 1rem;margin-top:.6rem;display:flex;flex-direction:column;gap:.9rem}
+.mk-q-replies h4{font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0}
+.mk-q-reply{display:flex;flex-direction:column;gap:.35rem}
+.mk-board-form-wrap--reply{margin-top:.8rem;padding:.8rem 1rem;background:var(--cream)}
+.mk-board-pager ul{display:flex;gap:.4rem;list-style:none;padding:0;margin:1rem 0 0;flex-wrap:wrap}
+.mk-board-pager a,.mk-board-pager span{display:inline-flex;align-items:center;justify-content:center;min-width:38px;height:38px;padding:0 .8rem;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:.9rem;font-weight:600}
+.mk-board-pager span.current{background:var(--gold);border-color:var(--gold);color:var(--ink)}
+@media (max-width:640px){
+  .mk-board-list{grid-template-columns:1fr}
+  .mk-board-form-wrap{padding:1rem}
+  .mk-q-item{padding:1.1rem}
+}

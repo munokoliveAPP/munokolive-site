@@ -8,7 +8,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'MK_VERSION', '2.6.7' );
+define( 'MK_VERSION', '2.6.8' );
 
 /* -------------------------------------------------------------------------
  * Réglages du thème
@@ -611,4 +611,5 @@ function mk_blog_label() {
 require get_template_directory() . '/inc/i18n.php';
 require get_template_directory() . '/inc/customizer.php';
 require get_template_directory() . '/inc/contact-form.php';
+require get_template_directory() . '/inc/music-board.php';
 require get_template_directory() . '/inc/demo-content.php';
