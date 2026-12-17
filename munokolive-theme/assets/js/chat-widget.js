@@ -45,7 +45,41 @@
     wrap.id = 'mk-float-widget';
     document.body.appendChild(wrap);
     makeDraggable(wrap);
+    watchConsent(wrap);
     return wrap;
+  }
+
+  // Cache le widget tant que le bandeau de cookies WPConsent est affiché
+  // (sinon il recouvre le bouton « Tout accepter » sur téléphone).
+  function consentBannerVisible() {
+    var host = document.getElementById('wpconsent-container');
+    if (!host) return false;
+    try {
+      if (getComputedStyle(host).display === 'none') return false;
+      var root = host.shadowRoot || host;
+      var holder = root.querySelector('.wpconsent-banner-holder');
+      if (!holder) return false;
+      var cs = getComputedStyle(holder);
+      if (cs.display === 'none' || cs.visibility === 'hidden') return false;
+      // Le conteneur .wpconsent-banner-holder peut avoir une hauteur nulle :
+      // on mesure le vrai panneau .wpconsent-banner à l'intérieur.
+      var banner = holder.querySelector('.wpconsent-banner') || holder;
+      var bcs = getComputedStyle(banner);
+      if (bcs.display === 'none' || bcs.visibility === 'hidden') return false;
+      var r = banner.getBoundingClientRect();
+      return r.width > 0 && r.height > 0;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function watchConsent(wrap) {
+    function apply() {
+      if (!wrap || !wrap.isConnected) return;
+      wrap.style.display = consentBannerVisible() ? 'none' : '';
+    }
+    apply();
+    wrap._mkConsentTimer = setInterval(apply, 600);
   }
 
   function makeDraggable(wrap) {
@@ -86,13 +120,18 @@
       var r = wrap.getBoundingClientRect();
       drag = { id: e.pointerId, startX: e.clientX, startY: e.clientY, offX: e.clientX - r.left, offY: e.clientY - r.top, moved: false };
       justDragged = false;
-      if (wrap.setPointerCapture) { try { wrap.setPointerCapture(e.pointerId); } catch (err) {} }
     });
     wrap.addEventListener('pointermove', function (e) {
       if (!drag || e.pointerId !== drag.id) return;
       var dx = e.clientX - drag.startX, dy = e.clientY - drag.startY;
       if (!drag.moved && Math.abs(dx) + Math.abs(dy) < 6) return;
-      if (!drag.moved) { drag.moved = true; wrap.classList.add('is-dragging'); }
+      if (!drag.moved) {
+        drag.moved = true;
+        wrap.classList.add('is-dragging');
+        // Capture seulement quand le glissement commence : un simple appui
+        // garde son clic sur le lien (sinon le clic est redirigé vers le DIV).
+        if (wrap.setPointerCapture) { try { wrap.setPointerCapture(e.pointerId); } catch (err) {} }
+      }
       place(e.clientX - drag.offX, e.clientY - drag.offY);
       e.preventDefault();
     });
@@ -114,7 +153,10 @@
     }, true);
   }
 
-  function removeWidget(wrap) { if (wrap && wrap.parentNode) wrap.parentNode.removeChild(wrap); }
+  function removeWidget(wrap) {
+    if (wrap && wrap._mkConsentTimer) { clearInterval(wrap._mkConsentTimer); wrap._mkConsentTimer = null; }
+    if (wrap && wrap.parentNode) wrap.parentNode.removeChild(wrap);
+  }
 
   function renderMember(wrap, profile, unreadCount, online) {
     var avatar = (profile && profile.avatar_url) ? profile.avatar_url : FALLBACK_AVATAR;
