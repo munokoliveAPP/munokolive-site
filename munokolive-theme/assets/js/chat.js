@@ -1140,7 +1140,8 @@
     if (!email) { err.textContent = 'Entrez votre e-mail.'; return; }
     var btn = document.getElementById('mk-magic-btn');
     btn.disabled = true; btn.textContent = 'Envoi…';
-    var res = await client.auth.signInWithOtp({ email: email, options: { emailRedirectTo: window.location.origin + '/tchat/' } });
+    var lang = IS_EN ? 'en' : 'fr';
+    var res = await client.auth.signInWithOtp({ email: email, options: { emailRedirectTo: window.location.origin + '/tchat/?lang=' + lang, data: { lang: lang } } });
     btn.disabled = false; btn.textContent = 'Recevoir un lien de connexion par e-mail (1 clic)';
     if (res.error) { err.textContent = res.error.message; return; }
     ok.textContent = 'Lien envoyé. Ouvrez votre boîte mail et cliquez sur le lien pour vous connecter.';
@@ -1149,7 +1150,7 @@
   async function doOAuth(provider) {
     var err = document.getElementById('mk-login-err');
     err.textContent = '';
-    var res = await client.auth.signInWithOAuth({ provider: provider, options: { redirectTo: window.location.origin + '/tchat/' } });
+    var res = await client.auth.signInWithOAuth({ provider: provider, options: { redirectTo: window.location.origin + '/tchat/?lang=' + (IS_EN ? 'en' : 'fr') } });
     if (res.error) {
       err.textContent = 'Connexion ' + provider + ' non activée pour le moment. Utilisez le lien e-mail ci-dessous.';
     }
@@ -1178,7 +1179,7 @@
 
     var res = await client.auth.signUp({
       email: email, password: pwd,
-      options: { data: { first_name: first, last_name: last, category: cat, profession: prof, gender: gender, church: church, commune: commune, quartier: quartier, bio: bio } }
+      options: { data: { first_name: first, last_name: last, category: cat, profession: prof, gender: gender, church: church, commune: commune, quartier: quartier, bio: bio, lang: IS_EN ? 'en' : 'fr' } }
     });
     if (res.error) { btn.disabled = false; btn.textContent = 'Créer mon compte'; err.textContent = res.error.message; return; }
 
@@ -2287,7 +2288,8 @@
         endpoint: sub.endpoint,
         p256dh: btoa(String.fromCharCode.apply(null, new Uint8Array(key))),
         auth: btoa(String.fromCharCode.apply(null, new Uint8Array(auth))),
-        user_agent: navigator.userAgent
+        user_agent: navigator.userAgent,
+        lang: IS_EN ? 'en' : 'fr'
       }, { onConflict: 'endpoint' });
       state.pushEnabled = true;
     } catch (e) {

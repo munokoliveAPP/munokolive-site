@@ -4,9 +4,10 @@ self.addEventListener('activate', function (e) { e.waitUntil(self.clients.claim(
 self.addEventListener('push', function (e) {
   var data = {};
   try { data = e.data ? e.data.json() : {}; } catch (err) { data = { body: e.data ? e.data.text() : '' }; }
-  var title = data.title || 'Munokolive Tchat';
+  var isEn = data.lang === 'en' || /[?&]lang=en(?:&|$)/.test((data.url || '') + '') || /[?&]lang=en(?:&|$)/.test(location.search || '');
+  var title = data.title || (isEn ? 'Munokolive Chat' : 'Munokolive Tchat');
   var options = {
-    body: data.body || 'Nouveau message',
+    body: data.body || (isEn ? 'New message' : 'Nouveau message'),
     icon: data.icon || '/wp-content/themes/munokolive-theme/assets/img/avatar-default.svg',
     badge: data.badge || '/wp-content/themes/munokolive-theme/assets/img/avatar-default.svg',
     tag: data.tag || 'mk-chat',

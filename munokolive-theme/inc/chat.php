@@ -281,3 +281,98 @@ function mk_guide_ai_handle( WP_REST_Request $request ) {
 	}
 	return new WP_REST_Response( $clean, $code );
 }
+
+/**
+ * E-mails du tchat (lien de connexion) : Supabase Auth délègue l'envoi à ce
+ * point d'entrée, qui choisit la langue (FR/EN) et envoie via WP Mail SMTP.
+ */
+function mk_chat_mail_register_routes() {
+	register_rest_route(
+		'mk/v1',
+		'/chat-email',
+		array(
+			'methods'             => 'POST',
+			'callback'            => 'mk_chat_mail_handle',
+			'permission_callback' => '__return_true',
+		)
+	);
+}
+add_action( 'rest_api_init', 'mk_chat_mail_register_routes' );
+
+function mk_chat_mail_handle( WP_REST_Request $request ) {
+	$expected = (string) get_option( 'mk_mail_hook_secret' );
+	$given    = (string) $request->get_header( 'x_mk_mail_secret' );
+	if ( '' === $expected || '' === $given || ! hash_equals( $expected, $given ) ) {
+		return new WP_REST_Response( array( 'ok' => false ), 403 );
+	}
+	$data        = $request->get_json_params();
+	$data        = is_array( $data ) ? $data : array();
+	$to          = isset( $data['to'] ) ? sanitize_email( (string) $data['to'] ) : '';
+	$lang        = isset( $data['lang'] ) && 0 === strpos( strtolower( (string) $data['lang'] ), 'en' ) ? 'en' : 'fr';
+	$action      = isset( $data['action'] ) ? sanitize_key( (string) $data['action'] ) : 'magiclink';
+	$token_hash  = isset( $data['token_hash'] ) ? (string) $data['token_hash'] : '';
+	$token       = isset( $data['token'] ) ? (string) $data['token'] : '';
+	$redirect_to = isset( $data['redirect_to'] ) ? esc_url_raw( (string) $data['redirect_to'] ) : '';
+	if ( ! $to || ! is_email( $to ) ) {
+		return new WP_REST_Response( array( 'ok' => false, 'error' => 'bad_email' ), 400 );
+	}
+	$host = $redirect_to ? wp_parse_url( $redirect_to, PHP_URL_HOST ) : '';
+	if ( ! $host || 'munokolive.com' !== strtolower( $host ) ) {
+		$redirect_to = home_url( '/tchat/' . ( 'en' === $lang ? '?lang=en' : '' ) );
+	}
+	$action = '' !== $action ? $action : 'magiclink';
+	$link   = '';
+	if ( $token_hash ) {
+		$link = MK_SUPABASE_URL . '/auth/v1/verify?' . http_build_query(
+			array(
+				'token'       => $token_hash,
+				'type'        => $action,
+				'redirect_to' => $redirect_to,
+			)
+		);
+	}
+	$en = ( 'en' === $lang );
+	$copy = array(
+		'magiclink'        => $en
+			? array( 'Your sign-in link', 'Your sign-in link', 'Follow the link below to sign in. This link expires shortly and can only be used once.', 'Sign in' )
+			: array( 'Votre lien de connexion', 'Votre lien de connexion', 'Cliquez sur le lien ci-dessous pour vous connecter. Ce lien expire bientôt et ne peut être utilisé qu’une seule fois.', 'Se connecter' ),
+		'signup'           => $en
+			? array( 'Confirm your email address', 'Confirm your email address', 'Follow the link below to confirm this email address and finish signing up.', 'Confirm email address' )
+			: array( 'Confirmez votre adresse e-mail', 'Confirmez votre adresse e-mail', 'Cliquez sur le lien ci-dessous pour confirmer cette adresse e-mail et terminer votre inscription.', 'Confirmer mon adresse' ),
+		'recovery'         => $en
+			? array( 'Reset your password', 'Reset your password', 'We received a request to reset your password. Follow the link below to choose a new one.', 'Reset password' )
+			: array( 'Réinitialisez votre mot de passe', 'Réinitialisez votre mot de passe', 'Nous avons reçu une demande de réinitialisation de votre mot de passe. Cliquez sur le lien ci-dessous pour en choisir un nouveau.', 'Réinitialiser mon mot de passe' ),
+		'invite'           => $en
+			? array( "You've been invited", "You've been invited", 'You have been invited to create an account. Follow the link below to accept.', 'Accept invitation' )
+			: array( 'Vous avez été invité', 'Vous avez été invité', 'Vous avez été invité à créer un compte. Cliquez sur le lien ci-dessous pour accepter.', 'Accepter l’invitation' ),
+		'email_change'     => $en
+			? array( 'Confirm your new email address', 'Confirm your new email address', 'Follow the link below to confirm this address as your new email address.', 'Confirm new email address' )
+			: array( 'Confirmez votre nouvelle adresse e-mail', 'Confirmez votre nouvelle adresse e-mail', 'Cliquez sur le lien ci-dessous pour confirmer cette adresse comme votre nouvelle adresse e-mail.', 'Confirmer la nouvelle adresse' ),
+		'reauthentication' => $en
+			? array( 'Your verification code', 'Your verification code', 'Use the code below to verify your identity. It expires shortly.', '' )
+			: array( 'Votre code de vérification', 'Votre code de vérification', 'Utilisez le code ci-dessous pour vérifier votre identité. Il expire bientôt.', '' ),
+	);
+	$item    = isset( $copy[ $action ] ) ? $copy[ $action ] : $copy['magiclink'];
+	$subject = $item[0];
+	$heading = $item[1];
+	$intro   = $item[2];
+	$cta     = $item[3];
+	$inner   = '<h2 style="margin:0 0 16px;font-size:22px;line-height:1.3;color:#0A1E82;">' . esc_html( $heading ) . '</h2>';
+	$inner  .= '<p style="margin:0 0 20px;font-size:16px;line-height:1.6;color:#1f2937;">' . esc_html( $intro ) . '</p>';
+	if ( $cta && $link ) {
+		$inner .= '<p style="margin:0 0 20px;"><a href="' . esc_url( $link ) . '" style="display:inline-block;padding:12px 22px;border-radius:8px;background:#0A1E82;color:#ffffff;text-decoration:none;font-weight:700;font-size:16px;">' . esc_html( $cta ) . '</a></p>';
+	}
+	if ( $token && ! $cta ) {
+		$inner .= '<p style="margin:0 0 20px;font-size:26px;font-weight:700;letter-spacing:3px;color:#0A1E82;">' . esc_html( $token ) . '</p>';
+	}
+	if ( $link && $cta ) {
+		$inner .= '<p style="margin:0;font-size:13px;line-height:1.5;color:#6b7280;word-break:break-all;">' . esc_html( $en ? 'If the button does not work, open this link: ' : 'Si le bouton ne fonctionne pas, ouvrez ce lien : ' ) . esc_url( $link ) . '</p>';
+	}
+	$html  = '<!DOCTYPE html><html lang="' . esc_attr( $lang ) . '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' . esc_html( $subject ) . '</title></head>';
+	$html .= '<body style="margin:0;padding:24px;background:#f4f6fb;font-family:Arial,Helvetica,sans-serif;"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:12px;border-top:4px solid #FFD400;"><tr><td style="padding:28px 28px 8px;font-size:18px;font-weight:700;color:#0A1E82;">Munokolive</td></tr><tr><td style="padding:8px 28px 28px;">' . $inner . '</td></tr><tr><td style="padding:14px 28px;border-top:1px solid #e5e7eb;font-size:12px;color:#6b7280;">' . esc_html( $en ? 'Munokolive chat — automatic email. Do not reply.' : 'Tchat Munokolive — e-mail automatique. Ne pas répondre.' ) . '</td></tr></table></body></html>';
+	$sent  = wp_mail( $to, $subject, $html, array( 'Content-Type: text/html; charset=UTF-8' ) );
+	if ( ! $sent ) {
+		return new WP_REST_Response( array( 'ok' => false, 'error' => 'mail_failed' ), 500 );
+	}
+	return new WP_REST_Response( array( 'ok' => true, 'lang' => $lang, 'action' => $action ), 200 );
+}
