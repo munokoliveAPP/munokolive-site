@@ -477,3 +477,68 @@ function mk_lang_switcher() {
 	</div>
 	<?php
 }
+
+/* -------------------------------------------------------------------------
+ * Bandeau cookies WPConsent : passe en anglais quand la page est en anglais.
+ * ---------------------------------------------------------------------- */
+/* 1. Textes internes du plugin (boutons, panneau de préférences, etc.) */
+function mk_wpconsent_locale( $locale ) {
+	if ( ! is_admin() && mk_is_en() ) {
+		return 'en_US';
+	}
+	return $locale;
+}
+add_filter( 'determine_locale', 'mk_wpconsent_locale', 20 );
+
+/* 2. Textes enregistrés dans les réglages du plugin (souvent saisis en français) */
+function mk_wpconsent_en_option( $value, $option_name, $options ) {
+	if ( ! mk_is_en() || ! is_string( $value ) || '' === $value ) {
+		return $value;
+	}
+	$map = array(
+		'Nous utilisons des cookies pour faire fonctionner le site, mesurer son audience et, avec votre accord, personnaliser les contenus. Vous pouvez accepter, refuser ou choisir vos préférences.' => 'We use cookies to operate the site, measure its audience and, with your consent, personalise content. You can accept, reject or choose your preferences.',
+		'Tout accepter' => 'Accept all',
+		'Tout refuser' => 'Reject all',
+		'Préférences' => 'Preferences',
+		'Préférences des cookies' => 'Cookie preferences',
+		'Choisissez les catégories de cookies que vous acceptez.' => 'Choose the cookie categories you accept.',
+		'Politique de confidentialité' => 'Privacy policy',
+		'Pour plus d’informations, consultez notre {cookie_policy} et notre {privacy_policy}.' => 'For more information, read our {cookie_policy} and our {privacy_policy}.',
+		'Enregistrer mes choix' => 'Save my choices',
+		'Fermer' => 'Close',
+		'Essentiels' => 'Essential',
+		'Statistiques' => 'Statistics',
+		'Nécessaires' => 'Necessary',
+	);
+	if ( isset( $map[ $value ] ) ) {
+		return $map[ $value ];
+	}
+	return $value;
+}
+add_filter( 'wpconsent_get_option', 'mk_wpconsent_en_option', 20, 3 );
+
+/* 3. Catégories de cookies (taxonomie WPConsent) */
+function mk_wpconsent_en_category( $data, $term_id ) {
+	if ( ! mk_is_en() || ! is_array( $data ) ) {
+		return $data;
+	}
+	$names = array(
+		'Essentiels' => 'Essential',
+		'Statistiques' => 'Statistics',
+		'Nécessaires' => 'Necessary',
+		'Marketing' => 'Marketing',
+	);
+	$descs = array(
+		'Ces cookies sont nécessaires au fonctionnement du site et ne peuvent pas être désactivés.' => 'These cookies are necessary for the site to work and cannot be disabled.',
+		'Ces cookies mesurent l’audience et nous aident à améliorer l’expérience du site.' => 'These cookies measure audience and help us improve the site experience.',
+		'Ces cookies permettent de mesurer et personnaliser les contenus et publicités.' => 'These cookies help measure and personalise content and ads.',
+	);
+	if ( isset( $data['name'] ) && isset( $names[ $data['name'] ] ) ) {
+		$data['name'] = $names[ $data['name'] ];
+	}
+	if ( isset( $data['description'] ) && isset( $descs[ $data['description'] ] ) ) {
+		$data['description'] = $descs[ $data['description'] ];
+	}
+	return $data;
+}
+add_filter( 'wpconsent_category_data', 'mk_wpconsent_en_category', 20, 2 );
