@@ -6,6 +6,8 @@
   var FALLBACK_AVATAR = cfg.avatarFallback || '';
   var VAPID_PUBLIC = cfg.vapidPublic || '';
   var SW_URL = cfg.swUrl || '/mk-sw.js';
+  var AI_URL = cfg.aiUrl || '';
+  var AI_ENABLED = !!cfg.aiEnabled && !!AI_URL;
   var S = (cfg.strings || {});
 
   var container = document.getElementById('mk-chat');
@@ -46,7 +48,25 @@
     adminTab: 'pending',
     pushEnabled: false,
     adminUsers: [],
-    pendingUsers: []
+    replyTo: null,
+    pendingUsers: [],
+    memberCommune: 'all',
+    memberChurch: 'all',
+    memberOnlineOnly: false,
+    memberLimit: 60,
+    outbox: [],
+    netStatus: 'connecting',
+    realtimeNonce: 0,
+    prevOnline: {},
+    heartbeatStarted: false,
+    reconnectTimer: null,
+    reconnectAttempt: 0,
+    retrying: false,
+    unreadRooms: {},
+    unreadDms: {},
+    unreadTimer: null,
+    markReadTimer: null,
+    unreadLoopStarted: false
   };
 
   // ---------- helpers ----------
@@ -59,6 +79,724 @@
   function isMod() { return state.profile && (state.profile.role === 'admin' || state.profile.role === 'moderator'); }
   function isApproved() { return state.profile && state.profile.status === 'approved'; }
 
+  // ---------- MK Nexus : présence, orientation, fiabilité ----------
+  var NET_LABELS = { ok: 'Temps réel', connecting: 'Connexion…', reconnecting: 'Reconnexion…', offline: 'Hors ligne' };
+  var OUTBOX_PREFIX = 'mk_chat_outbox_v1_';
+  var pollTimer = null;
+  var lastSeenTimer = null;
+  var toastTimer = null;
+  var flushingOutbox = false;
+
+  function normKey(v) { return (v || '').toString().trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+  function sameText(a, b) { a = normKey(a); b = normKey(b); return !!(a && b && a === b); }
+
+  function timeAgo(iso) {
+    if (!iso) return '';
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    var s = Math.floor((Date.now() - d.getTime()) / 1000);
+    if (s < 45) return 'à l’instant';
+    if (s < 3600) return 'il y a ' + Math.max(1, Math.floor(s / 60)) + ' min';
+    if (s < 86400) return 'il y a ' + Math.floor(s / 3600) + ' h';
+    return 'il y a ' + Math.floor(s / 86400) + ' j';
+  }
+
+  function outboxKey() {
+    return OUTBOX_PREFIX + ((state.session && state.session.user && state.session.user.id) || 'anon');
+  }
+  function loadOutbox() {
+    try {
+      var raw = localStorage.getItem(outboxKey());
+      var arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) { return []; }
+  }
+  function saveOutbox() {
+    try { localStorage.setItem(outboxKey(), JSON.stringify(state.outbox || [])); } catch (e) {}
+  }
+  function isNetworkError(err) {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return true;
+    var msg = (err && (err.message || err.error_description || err.details)) || '';
+    if (err && err.code && !/network|fetch/i.test(msg + '')) return false;
+    return /failed to fetch|networkerror|network error|fetch failed|load failed|timed out|timeout|offline/i.test(msg + '');
+  }
+
+  function showToast(message, type) {
+    var t = document.querySelector('.mk-toast');
+    if (!t) { t = document.createElement('div'); t.className = 'mk-toast'; document.body.appendChild(t); }
+    t.className = 'mk-toast' + (type ? ' is-' + type : '');
+    t.textContent = message;
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(function () { t.classList.add('is-show'); });
+    } else { t.classList.add('is-show'); }
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('is-show'); }, 4200);
+  }
+
+  function setNetState(kind) {
+    state.netStatus = kind;
+    var el = document.getElementById('mk-net-state');
+    if (!el) return;
+    el.className = 'mk-net-state is-' + kind;
+    var label = el.querySelector('span');
+    if (label) label.textContent = NET_LABELS[kind] || NET_LABELS.connecting;
+    el.title = kind === 'ok' ? 'Temps réel actif' : 'Cliquez pour relancer la connexion';
+  }
+
+  function affinityScore(m) {
+    var p = state.profile || {};
+    var s = 0;
+    if (sameText(m.church, p.church)) s += 5;
+    if (sameText(m.commune, p.commune)) s += 4;
+    if (sameText(m.quartier, p.quartier)) s += 2;
+    if (m.category && p.category && m.category === p.category) s += 2;
+    if (m.profession && p.profession && sameText(m.profession, p.profession)) s += 1;
+    return s;
+  }
+
+  function countOnlineInCategory(slug) {
+    var n = 0;
+    Object.keys(state.online).forEach(function (uid) {
+      var meta = state.online[uid];
+      var cat = meta && meta.category;
+      if (!cat) {
+        var member = (state.members || []).find(function (x) { return x.id === uid; });
+        cat = member && member.category;
+      }
+      if (cat === slug) n++;
+    });
+    return n;
+  }
+
+  function buildFilterOptions(field, selected, placeholder) {
+    var set = {}, values = [];
+    (state.members || []).forEach(function (m) {
+      var v = (m[field] || '').toString().trim();
+      if (!v) return;
+      var k = normKey(v);
+      if (!set[k]) { set[k] = v; values.push(v); }
+    });
+    if (state.profile && state.profile[field]) {
+      var pv = state.profile[field].toString().trim();
+      if (pv && !set[normKey(pv)]) { set[normKey(pv)] = pv; values.push(pv); }
+    }
+    values.sort(function (a, b) { return a.localeCompare(b); });
+    var html = '<option value="all">' + esc(placeholder) + '</option>';
+    values.forEach(function (v) {
+      html += '<option value="' + esc(v) + '"' + (selected !== 'all' && normKey(selected) === normKey(v) ? ' selected' : '') + '>' + esc(v) + '</option>';
+    });
+    return html;
+  }
+
+  function renderOnlineStrip() {
+    var el = document.getElementById('mk-online-strip');
+    if (!el || !state.session) return;
+    var list = (state.members || []).filter(function (m) {
+      return m.id !== state.session.user.id && !!state.online[m.id];
+    });
+    list.sort(function (a, b) {
+      var d = affinityScore(b) - affinityScore(a);
+      return d !== 0 ? d : fullName(a).localeCompare(fullName(b));
+    });
+    var total = list.length + 1;
+    var html = '<div class="mk-online-head"><span class="mk-pulse-dot"></span><strong>En ligne maintenant</strong><span class="mk-online-count">' + total + '</span></div>';
+    html += '<div class="mk-online-bubbles">';
+    if (list.length) {
+      list.slice(0, 14).forEach(function (m) {
+        html += '<button type="button" class="mk-bubble-person" data-uid="' + esc(m.id) + '" title="' + esc(fullName(m)) + ' — ' + esc(CAT_LABEL[m.category] || '') + '">';
+        html += '<span class="mk-bubble-ring"><img src="' + esc(avatarUrl(m)) + '" alt=""></span>';
+        html += '<span class="mk-bubble-name">' + esc((m.first_name || fullName(m)).split(' ')[0]) + '</span></button>';
+      });
+      if (list.length > 14) html += '<span class="mk-online-more">+' + (list.length - 14) + '</span>';
+    } else {
+      html += '<span class="mk-online-empty">Vous êtes seul·e en ligne pour l’instant.</span>';
+    }
+    html += '</div>';
+    el.innerHTML = html;
+  }
+
+  function updateRoomCounts() {
+    document.querySelectorAll('.mk-ms-room').forEach(function (btn) {
+      var el = btn.querySelector('.mk-room-count');
+      if (!el) return;
+      var n = countOnlineInCategory(btn.getAttribute('data-room'));
+      el.textContent = n;
+      el.style.display = n ? 'inline-flex' : 'none';
+    });
+  }
+
+  function updatePresenceUI() {
+    var prev = state.prevOnline || {};
+    Object.keys(prev).forEach(function (uid) {
+      if (!state.online[uid]) {
+        var m = (state.members || []).find(function (x) { return x.id === uid; });
+        if (m) m.last_seen = new Date().toISOString();
+      }
+    });
+    state.prevOnline = {};
+    Object.keys(state.online).forEach(function (uid) { state.prevOnline[uid] = true; });
+
+    var fc = document.querySelector('.mk-ms-footer small');
+    if (fc) fc.textContent = Object.keys(state.online).length + ' en ligne';
+    updateRoomCounts();
+    renderOnlineStrip();
+    renderPeople();
+    var dp = document.getElementById('mk-dm-presence');
+    if (dp && state.mode === 'dm' && state.dmPartner) {
+      var on = !!state.online[state.dmPartner.id];
+      dp.className = 'mk-dm-presence' + (on ? ' is-on' : '');
+      dp.textContent = on ? '● En ligne' : '○ Hors ligne';
+    }
+  }
+
+  function touchLastSeen() {
+    if (!state.session || !state.profile) return;
+    var now = new Date().toISOString();
+    state.profile.last_seen = now;
+    try {
+      client.from('profiles').update({ last_seen: now }).eq('id', state.session.user.id).then(function () {}, function () {});
+    } catch (e) {}
+  }
+
+  function initPresenceHeartbeat() {
+    if (state.heartbeatStarted) return;
+    state.heartbeatStarted = true;
+    touchLastSeen();
+    lastSeenTimer = setInterval(function () {
+      if (state.session && document.visibilityState === 'visible') touchLastSeen();
+    }, 120000);
+    document.addEventListener('visibilitychange', function () {
+      if (state.session && document.visibilityState === 'visible') touchLastSeen();
+    });
+    window.addEventListener('pagehide', function () { if (state.session) touchLastSeen(); });
+  }
+
+  function pendingForCurrent() {
+    if (!state.session) return [];
+    var uid = state.session.user.id;
+    return (state.outbox || []).filter(function (it) {
+      if (it.sender_id !== uid) return false;
+      if (state.mode === 'room') return it.kind === 'room' && it.room === state.room;
+      if (state.mode === 'dm' && state.dmPartner) return it.kind === 'dm' && it.recipient_id === state.dmPartner.id;
+      return false;
+    }).map(function (it) {
+      return { id: it.id, _pending: true, created_at: it.created_at, content: it.content, image_url: it.image_url, user_id: uid, sender_id: uid, recipient_id: it.recipient_id, profiles: state.profile };
+    });
+  }
+  function addToOutbox(item) { state.outbox = state.outbox || []; state.outbox.push(item); saveOutbox(); }
+  function removeLocalMessage(id, kind) {
+    var arr = kind === 'room' ? state.messages : state.dms;
+    for (var i = arr.length - 1; i >= 0; i--) if (arr[i].id === id) arr.splice(i, 1);
+  }
+  function reconcilePending(kind, row) {
+    var uid = row.user_id || row.sender_id;
+    var content = row.content || '';
+    var arr = kind === 'room' ? state.messages : state.dms;
+    for (var i = arr.length - 1; i >= 0; i--) {
+      var m = arr[i];
+      if (!m._pending) continue;
+      if ((m.user_id || m.sender_id) !== uid) continue;
+      if ((m.content || '') !== content) continue;
+      if (Math.abs(new Date(m.created_at) - new Date(row.created_at)) < 30000) arr.splice(i, 1);
+    }
+    var changed = false;
+    state.outbox = (state.outbox || []).filter(function (it) {
+      if (it.kind !== kind) return true;
+      if (it.sender_id !== uid) return true;
+      if ((it.content || '') !== content) return true;
+      if (kind === 'room' && it.room !== row.room) return true;
+      if (kind === 'dm' && it.recipient_id !== row.recipient_id && it.recipient_id !== row.sender_id) return true;
+      if (Math.abs(new Date(it.created_at) - new Date(row.created_at)) > 30000) return true;
+      changed = true;
+      return false;
+    });
+    if (changed) saveOutbox();
+  }
+  function upsertRoomMessage(row) {
+    if (!row || !row.id) return;
+    reconcilePending('room', row);
+    if (!state.messages.some(function (m) { return m.id === row.id; })) state.messages.push(row);
+    state.messages.sort(function (a, b) { return new Date(a.created_at) - new Date(b.created_at); });
+  }
+  function upsertDmMessage(row) {
+    if (!row || !row.id) return;
+    reconcilePending('dm', row);
+    if (!state.dms.some(function (m) { return m.id === row.id; })) state.dms.push(row);
+    state.dms.sort(function (a, b) { return new Date(a.created_at) - new Date(b.created_at); });
+  }
+  async function flushOutbox() {
+    if (flushingOutbox || !state.session || !navigator.onLine || !state.outbox || !state.outbox.length) return;
+    flushingOutbox = true;
+    var uid = state.session.user.id;
+    var remaining = state.outbox.slice();
+    try {
+      for (var i = 0; i < remaining.length; i++) {
+        var item = remaining[i];
+        if (item.sender_id !== uid) { remaining.splice(i, 1); i--; continue; }
+        var payload = item.kind === 'room'
+          ? { room: item.room, user_id: uid, content: item.content, image_url: item.image_url || null }
+          : { sender_id: uid, recipient_id: item.recipient_id, content: item.content, image_url: item.image_url || null };
+        var table = item.kind === 'room' ? 'messages' : 'direct_messages';
+        var res = await client.from(table).insert(payload).select().single();
+        if (res.error) {
+          if (isNetworkError(res.error)) break;
+          remaining.splice(i, 1); i--;
+          showToast('Un message en attente a été refusé par le serveur.', 'err');
+          continue;
+        }
+        remaining.splice(i, 1); i--;
+        if (item.kind === 'room') {
+          if (state.mode === 'room' && item.room === state.room) upsertRoomMessage(res.data);
+        } else if (state.mode === 'dm' && state.dmPartner && item.recipient_id === state.dmPartner.id) {
+          upsertDmMessage(res.data);
+        }
+      }
+    } finally {
+      state.outbox = remaining;
+      saveOutbox();
+      flushingOutbox = false;
+      if (state.mode === 'room' || state.mode === 'dm') renderMessages();
+    }
+  }
+
+  function clearReconnectTimer() {
+    if (state.reconnectTimer) { clearTimeout(state.reconnectTimer); state.reconnectTimer = null; }
+  }
+
+  function markRealtimeOk() {
+    clearReconnectTimer();
+    state.reconnectAttempt = 0;
+    setNetState('ok');
+    stopPolling();
+  }
+
+  function scheduleAutoReconnect() {
+    if (!state.session || !navigator.onLine || state.netStatus === 'ok') return;
+    if (state.reconnectTimer) return;
+    var attempt = state.reconnectAttempt || 0;
+    state.reconnectAttempt = attempt + 1;
+    var delay = Math.min(60000, 5000 * Math.pow(2, Math.min(attempt, 3)));
+    state.reconnectTimer = setTimeout(function () {
+      state.reconnectTimer = null;
+      if (state.session && state.netStatus !== 'ok' && navigator.onLine) retryRealtime();
+    }, delay);
+  }
+
+  function startPolling() {
+    if (pollTimer) return;
+    pollTimer = setInterval(function () { pollNewMessages(); }, 8000);
+  }
+  function stopPolling() {
+    if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+  }
+  async function pollNewMessages() {
+    if (!state.session || document.hidden || state.netStatus === 'offline') return;
+    if (state.netStatus === 'ok') { stopPolling(); return; }
+    try {
+      if (state.mode === 'room') {
+        var last = null;
+        for (var i = state.messages.length - 1; i >= 0; i--) {
+          if (!state.messages[i]._pending) { last = state.messages[i].created_at; break; }
+        }
+        var q = client.from('messages').select('id, content, image_url, created_at, user_id, profiles(first_name,last_name,avatar_url,category,profession)').eq('room', state.room);
+        if (last) q = q.gt('created_at', last);
+        var res = await q.order('created_at', { ascending: true }).limit(100);
+        if (res && res.data && res.data.length) {
+          res.data.forEach(function (row) { upsertRoomMessage(row); });
+          renderMessages(); scrollMessages();
+        }
+      } else if (state.mode === 'dm' && state.dmPartner) {
+        var uid = state.session.user.id, pid = state.dmPartner.id;
+        var lastDm = null;
+        for (var j = state.dms.length - 1; j >= 0; j--) {
+          if (!state.dms[j]._pending) { lastDm = state.dms[j].created_at; break; }
+        }
+        var qd = client.from('direct_messages').select('*').or('and(sender_id.eq.' + uid + ',recipient_id.eq.' + pid + '),and(sender_id.eq.' + pid + ',recipient_id.eq.' + uid + ')');
+        if (lastDm) qd = qd.gt('created_at', lastDm);
+        var rd = await qd.order('created_at', { ascending: true }).limit(100);
+        if (rd && rd.data && rd.data.length) {
+          rd.data.forEach(function (row) { upsertDmMessage(row); });
+          renderMessages(); scrollMessages();
+        }
+      }
+    } catch (e) { /* le réseau n'est toujours pas revenu */ }
+  }
+
+  function retryRealtime() {
+    if (!state.session || state.retrying) return;
+    state.retrying = true;
+    var draftEl = document.getElementById('mk-input');
+    var draft = draftEl ? draftEl.value : '';
+    setNetState('connecting');
+    subscribeGlobalPresence();
+    var finish = function () {
+      state.retrying = false;
+      var i = document.getElementById('mk-input');
+      if (i && draft && !i.value) i.value = draft;
+    };
+    if (state.mode === 'room') subscribeRoom(state.room).then(finish, finish);
+    else if (state.mode === 'dm' && state.dmPartner) subscribeDm(state.dmPartner.id).then(finish, finish);
+    else finish();
+  }
+
+  // ---------- HERMES GUIDE : orientation locale, zéro quota, aucun message publié ----------
+  var guideLastFocus = null;
+  var guideAiBusy = false;
+  var GUIDE_STOP = { de: 1, du: 1, des: 1, la: 1, le: 1, les: 1, et: 1, en: 1, au: 1, aux: 1, un: 1, une: 1, pour: 1, mon: 1, ma: 1, mes: 1, dans: 1, sur: 1, avec: 1, qui: 1, que: 1, je: 1, tu: 1, il: 1, elle: 1, nous: 1, vous: 1, ils: 1, cherche: 1, trouve: 1, trouver: 1, recherche: 1, membre: 1, membres: 1, suis: 1 };
+  var GUIDE_SYNONYMS = {
+    musicien: 'musicienne guitariste pianiste batteur instrumentiste groupe musique',
+    chantre: 'chanteur chanteuse choriste chorale chant',
+    homme_de_dieu: 'pasteur predicateur evangeliste prophete apotre serviteur pretre',
+    partenaire: 'sponsor mecenes mecene entreprise marque partenaire'
+  };
+
+  function guideTokens(query) {
+    return normKey(query).split(/[^a-z0-9]+/).filter(function (t) { return t.length > 1 && !GUIDE_STOP[t]; });
+  }
+  function guideCandidates() {
+    if (!state.session) return [];
+    return (state.members || []).filter(function (m) {
+      return m.id !== state.session.user.id && (!m.status || m.status === 'approved');
+    });
+  }
+  function guideScore(m) { return affinityScore(m) + (state.online[m.id] ? 3 : 0); }
+  function guideReasonTags(m) {
+    var p = state.profile || {};
+    var t = '';
+    if (sameText(m.church, p.church)) t += '<span class="mk-tag is-church">Même église</span>';
+    if (sameText(m.commune, p.commune)) t += '<span class="mk-tag is-commune">Même commune</span>';
+    if (sameText(m.quartier, p.quartier)) t += '<span class="mk-tag is-quartier">Même quartier</span>';
+    if (m.category && p.category && m.category === p.category) t += '<span class="mk-tag">Votre catégorie</span>';
+    return t;
+  }
+  function guideSearch(query) {
+    var tokens = guideTokens(query);
+    var full = [], partial = [];
+    guideCandidates().forEach(function (m) {
+      if (!tokens.length) { full.push({ m: m, hits: 0, score: guideScore(m) }); return; }
+      var fields = {
+        all: normKey(fullName(m) + ' ' + (m.profession || '') + ' ' + (m.commune || '') + ' ' + (m.quartier || '') + ' ' + (m.church || '') + ' ' + (CAT_LABEL[m.category] || '') + ' ' + (GUIDE_SYNONYMS[m.category] || '') + (state.online[m.id] ? ' en ligne connecte connectee disponible dispo ' : '')),
+        category: normKey(CAT_LABEL[m.category] || ''),
+        church: normKey(m.church || ''),
+        commune: normKey(m.commune || ''),
+        quartier: normKey(m.quartier || ''),
+        profession: normKey(m.profession || ''),
+        name: normKey(fullName(m))
+      };
+      var hits = 0, score = 0;
+      tokens.forEach(function (t) {
+        if (fields.all.indexOf(t) === -1) return;
+        hits++;
+        score += 4;
+        if (fields.name.indexOf(t) !== -1) score += 3;
+        if (fields.category.indexOf(t) !== -1) score += 4;
+        if (fields.church.indexOf(t) !== -1) score += 5;
+        if (fields.commune.indexOf(t) !== -1) score += 3;
+        if (fields.quartier.indexOf(t) !== -1) score += 2;
+        if (fields.profession.indexOf(t) !== -1) score += 2;
+      });
+      if (!hits) return;
+      var entry = { m: m, hits: hits, score: score };
+      if (hits === tokens.length) full.push(entry); else partial.push(entry);
+    });
+    var pool = full.length ? full : partial;
+    pool.sort(function (a, b) {
+      if (a.hits !== b.hits) return b.hits - a.hits;
+      var sa = a.score + guideScore(a.m), sb = b.score + guideScore(b.m);
+      if (sa !== sb) return sb - sa;
+      var oa = state.online[a.m.id] ? 1 : 0, ob = state.online[b.m.id] ? 1 : 0;
+      if (oa !== ob) return ob - oa;
+      return fullName(a.m).localeCompare(fullName(b.m));
+    });
+    return pool.slice(0, 8);
+  }
+  function renderGuideResults(query) {
+    var host = document.getElementById('mk-guide-results');
+    if (!host) return;
+    var trimmed = (query || '').trim();
+    var useQuery = guideTokens(trimmed).length > 0;
+    var results = guideSearch(trimmed);
+    var title = useQuery ? 'Résultats pour « ' + esc(trimmed) + ' »' : 'Suggestions pour vous';
+    var sub = useQuery
+      ? (results.length ? 'Classés selon votre profil et la présence en ligne.' : 'Aucun membre ne correspond. Essayez une catégorie, une commune, un quartier ou une église.')
+      : 'D’après votre église, votre commune, votre quartier et votre catégorie.';
+    var html = '<div class="mk-guide-section"><h3 class="mk-guide-section-title">' + title + '</h3><p class="mk-guide-section-sub">' + sub + '</p><div class="mk-guide-results">';
+    if (results.length) {
+      results.forEach(function (r) {
+        var m = r.m;
+        var on = !!state.online[m.id];
+        var meta1 = (on ? '<span class="mk-pres is-on">● En ligne</span>' : '<span class="mk-pres">' + (m.last_seen ? 'Vu ' + timeAgo(m.last_seen) : 'Hors ligne') + '</span>') + ' · ' + esc(CAT_LABEL[m.category] || '') + (m.profession ? ' · ' + esc(m.profession) : '');
+        var meta2 = '';
+        if (m.church) meta2 += '⛪ ' + esc(m.church);
+        if (m.commune) meta2 += (meta2 ? ' · ' : '') + '📍 ' + esc(m.commune) + (m.quartier ? ' · ' + esc(m.quartier) : '');
+        var tags = guideReasonTags(m);
+        html += '<button type="button" class="mk-guide-person" data-guide-dm="' + esc(m.id) + '">';
+        html += '<img src="' + esc(avatarUrl(m)) + '" alt="">';
+        html += '<span class="mk-guide-person-info"><span class="mk-guide-person-name">' + esc(fullName(m)) + '</span>';
+        html += '<span class="mk-guide-person-meta">' + meta1 + '</span>';
+        if (meta2) html += '<span class="mk-guide-person-meta">' + meta2 + '</span>';
+        if (tags) html += '<span class="mk-tags">' + tags + '</span>';
+        html += '</span><span class="mk-guide-dm-btn">Écrire</span></button>';
+      });
+    } else {
+      html += '<div class="mk-guide-empty">' + (useQuery ? 'Aucun membre ne correspond à cette recherche.' : 'Aucun autre membre pour l’instant.') + '</div>';
+    }
+    html += '</div></div>';
+    host.innerHTML = html;
+  }
+  function renderGuide() {
+    var body = document.getElementById('mk-guide-body');
+    if (!body) return;
+    var p = state.profile || {};
+    var ctx = '';
+    if (p.category) ctx += '<span class="mk-tag">' + esc(CAT_LABEL[p.category] || '') + '</span>';
+    if (p.church) ctx += '<span class="mk-tag is-church">⛪ ' + esc(p.church) + '</span>';
+    if (p.commune) ctx += '<span class="mk-tag is-commune">📍 ' + esc(p.commune) + (p.quartier ? ' · ' + esc(p.quartier) : '') + '</span>';
+    var quick = '';
+    if (p.church) quick += '<button type="button" data-guide-action="church">Mon église</button>';
+    if (p.commune) quick += '<button type="button" data-guide-action="commune">Ma commune</button>';
+    if (p.category) quick += '<button type="button" data-guide-action="category">' + esc(CAT_LABEL[p.category] || 'Ma catégorie') + '</button>';
+    quick += '<button type="button" data-guide-action="online">● En ligne</button>';
+    var html = '<div class="mk-guide-intro"><p>Bonjour ' + esc(p.first_name || '') + ', je vous aide à trouver les personnes et les groupes qui vous correspondent. <strong>Je n’écris jamais dans les salons et je ne lis pas vos messages privés.</strong></p>';
+    if (!p.church || !p.commune) html += '<p class="mk-guide-hint">Complétez votre église et votre commune dans votre profil pour des suggestions plus précises.</p>';
+    html += '</div>';
+    html += '<div class="mk-guide-context">' + (ctx || '<span class="mk-tag">Profil à compléter</span>') + '</div>';
+    html += '<form class="mk-guide-search" id="mk-guide-form" autocomplete="off"><input id="mk-guide-q" type="search" maxlength="500" placeholder="Ex. guitariste, Cocody, église Miva…" aria-label="Recherche guidée"><button type="submit">Chercher</button></form>';
+    html += '<div class="mk-guide-quick" id="mk-guide-quick">' + quick + '</div>';
+    html += '<div id="mk-guide-results"></div>';
+    if (AI_ENABLED) {
+      html += '<div class="mk-guide-ai"><button type="button" class="mk-guide-ai-btn" id="mk-guide-ai-btn"><span class="mk-guide-orb mk-guide-orb--sm">✦</span><span>Demander à Hermes IA</span></button><div class="mk-guide-ai-out" id="mk-guide-ai-out" aria-live="polite"></div></div>';
+    }
+    html += '<p class="mk-guide-note">Les suggestions sont calculées à partir des profils publics (catégorie, église, commune, quartier, présence en ligne) et affichées uniquement pour vous. Aucune suggestion n’est publiée dans le tchat.' + (AI_ENABLED ? ' Hermes IA reçoit votre question et les profils publics utiles ; il ne lit pas vos messages privés, ne publie rien dans le tchat et reste limité en questions par jour.' : '') + '</p>';
+    body.innerHTML = html;
+    renderGuideResults('');
+    var form = document.getElementById('mk-guide-form');
+    if (form) form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      guideResetAi();
+      var q = document.getElementById('mk-guide-q');
+      renderGuideResults(q ? q.value : '');
+    });
+    var aiBtn = document.getElementById('mk-guide-ai-btn');
+    if (aiBtn) aiBtn.addEventListener('click', guideAskAi);
+  }
+  function guideResetAi() {
+    var out = document.getElementById('mk-guide-ai-out');
+    if (out) {
+      out.className = 'mk-guide-ai-out';
+      out.innerHTML = '';
+    }
+    var btn = document.getElementById('mk-guide-ai-btn');
+    if (btn) {
+      btn.disabled = false;
+      btn.classList.remove('is-loading');
+      btn.removeAttribute('aria-busy');
+    }
+  }
+  function guideAiError(message) {
+    var out = document.getElementById('mk-guide-ai-out');
+    if (!out) return;
+    out.className = 'mk-guide-ai-out is-error';
+    out.textContent = message;
+  }
+  function guideAiPlain(text) {
+    return String(text || '')
+      .replace(/\*\*(.*?)\*\*/g, '$1')
+      .replace(/__(.*?)__/g, '$1')
+      .replace(/^\s{0,3}#{1,6}\s*/gm, '')
+      .replace(/^\s{0,3}[-*]\s+/gm, '• ')
+      .replace(/\r/g, '');
+  }
+  async function guideAskAi() {
+    var btn = document.getElementById('mk-guide-ai-btn');
+    var out = document.getElementById('mk-guide-ai-out');
+    var input = document.getElementById('mk-guide-q');
+    if (!btn || !out || guideAiBusy) return;
+    var q = (input && input.value ? input.value : '').trim();
+    if (!q) {
+      guideAiError('Écrivez d’abord une question dans la barre de recherche.');
+      return;
+    }
+    if (q.length > 500) q = q.slice(0, 500);
+    guideAiBusy = true;
+    btn.disabled = true;
+    btn.classList.add('is-loading');
+    btn.setAttribute('aria-busy', 'true');
+    out.className = 'mk-guide-ai-out is-loading';
+    out.innerHTML = '<div class="mk-guide-ai-loading"><span class="mk-guide-ai-dot"></span>Hermes réfléchit…</div>';
+    try {
+      var sessRes = null;
+      try { sessRes = await client.auth.getSession(); } catch (e) {}
+      var sess = (sessRes && sessRes.data && sessRes.data.session) || state.session;
+      var accessToken = sess && sess.access_token;
+      if (!accessToken) {
+        guideAiError('Connectez-vous pour utiliser Hermes IA.');
+        return;
+      }
+      var matches = guideSearch(q);
+      var candidates = matches.slice(0, 5).map(function (r) {
+        var m = r.m;
+        return {
+          name: fullName(m),
+          category: CAT_LABEL[m.category] || '',
+          profession: m.profession || '',
+          church: m.church || '',
+          commune: m.commune || '',
+          quartier: m.quartier || '',
+          online: !!state.online[m.id]
+        };
+      });
+      var p = state.profile || {};
+      var profile = {
+        first_name: p.first_name || '',
+        category: CAT_LABEL[p.category] || '',
+        church: p.church || '',
+        commune: p.commune || '',
+        quartier: p.quartier || ''
+      };
+      var res = await fetch(AI_URL, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + accessToken
+        },
+        body: JSON.stringify({ question: q, candidates: candidates, profile: profile })
+      });
+      var data = null;
+      try { data = await res.json(); } catch (e) {}
+      if (!res.ok || !data || !data.ok) {
+        guideAiError((data && data.message) ? data.message : 'Hermes IA est momentanément indisponible.');
+        return;
+      }
+      out.className = 'mk-guide-ai-out is-ok';
+      out.innerHTML = '<div class="mk-guide-ai-tag"><span class="mk-guide-orb mk-guide-orb--sm">✦</span>Hermes IA</div><div class="mk-guide-ai-text"></div><div class="mk-guide-ai-usage"></div>';
+      var textEl = out.querySelector('.mk-guide-ai-text');
+      if (textEl) textEl.textContent = guideAiPlain(data.answer);
+      var usage = [];
+      if (typeof data.remaining_user === 'number') {
+        usage.push('Il vous reste ' + data.remaining_user + ' question' + (data.remaining_user > 1 ? 's' : '') + ' IA aujourd’hui.');
+      }
+      if (data.cached) usage.push('Réponse en cache.');
+      var usageEl = out.querySelector('.mk-guide-ai-usage');
+      if (usageEl) usageEl.textContent = usage.join(' ');
+      if (out.scrollIntoView) out.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    } catch (e) {
+      guideAiError('Hermes IA est momentanément indisponible. Réessayez dans un instant.');
+    } finally {
+      guideAiBusy = false;
+      if (btn) {
+        btn.disabled = false;
+        btn.classList.remove('is-loading');
+        btn.removeAttribute('aria-busy');
+      }
+    }
+  }
+  function ensureGuideDom() {
+    if (document.getElementById('mk-guide-backdrop')) return;
+    var wrap = document.createElement('div');
+    wrap.id = 'mk-guide-backdrop';
+    wrap.className = 'mk-guide-backdrop';
+    wrap.innerHTML = '<section class="mk-guide" role="dialog" aria-modal="true" aria-labelledby="mk-guide-title" tabindex="-1">' +
+      '<div class="mk-guide-head"><div class="mk-guide-brand"><span class="mk-guide-orb">✦</span><div><h2 id="mk-guide-title">Hermes Guide</h2><p>Votre boussole dans le tchat — suggestions privées, jamais de message envoyé à votre place.</p></div></div>' +
+      '<button type="button" class="mk-guide-close" id="mk-guide-close" aria-label="Fermer Hermes Guide">✕</button></div>' +
+      '<div class="mk-guide-body" id="mk-guide-body"></div></section>';
+    document.body.appendChild(wrap);
+    wrap.addEventListener('click', function (e) { if (e.target === wrap) closeGuide(); });
+    document.getElementById('mk-guide-close').addEventListener('click', closeGuide);
+    document.getElementById('mk-guide-body').addEventListener('click', function (e) {
+      var dmBtn = e.target && e.target.closest ? e.target.closest('[data-guide-dm]') : null;
+      if (dmBtn) {
+        var id = dmBtn.getAttribute('data-guide-dm');
+        var m = (state.members || []).find(function (x) { return x.id === id; });
+        closeGuide();
+        if (m) openDm(m);
+        return;
+      }
+      var act = e.target && e.target.closest ? e.target.closest('[data-guide-action]') : null;
+      if (act) applyGuideFilter(act.getAttribute('data-guide-action'));
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && wrap.classList.contains('is-open')) closeGuide();
+    });
+  }
+  function openGuide() {
+    ensureGuideDom();
+    var wrap = document.getElementById('mk-guide-backdrop');
+    if (!wrap) return;
+    guideLastFocus = document.activeElement;
+    renderGuide();
+    wrap.classList.add('is-open');
+    document.body.classList.add('mk-guide-open');
+    var close = document.getElementById('mk-guide-close');
+    if (close) close.focus();
+  }
+  function closeGuide() {
+    var wrap = document.getElementById('mk-guide-backdrop');
+    if (wrap) wrap.classList.remove('is-open');
+    document.body.classList.remove('mk-guide-open');
+    if (guideLastFocus && guideLastFocus.focus) guideLastFocus.focus();
+    guideLastFocus = null;
+  }
+  function applyGuideFilter(kind) {
+    var p = state.profile || {};
+    state.memberFilter = 'all';
+    state.memberCommune = 'all';
+    state.memberChurch = 'all';
+    state.memberOnlineOnly = false;
+    state.memberLimit = 60;
+    if (kind === 'church' && p.church) state.memberChurch = p.church;
+    if (kind === 'commune' && p.commune) state.memberCommune = p.commune;
+    if (kind === 'category' && p.category) state.memberFilter = p.category;
+    if (kind === 'online') state.memberOnlineOnly = true;
+    var fc = document.getElementById('mk-filter-commune');
+    if (fc) fc.value = state.memberCommune;
+    var fch = document.getElementById('mk-filter-church');
+    if (fch) fch.value = state.memberChurch;
+    renderChips();
+    renderPeople();
+    closeGuide();
+    if (window.matchMedia && window.matchMedia('(max-width: 1099px)').matches) {
+      var tabBtn = document.querySelector('.mk-mobile-tabs button[data-tab="people"]');
+      if (tabBtn) tabBtn.click();
+    }
+    showToast('Filtre appliqué à la liste des personnes.', 'ok');
+  }
+
+  var lightboxEl = null;
+  var lightboxLastFocus = null;
+  function ensureLightboxDom() {
+    if (lightboxEl && document.body.contains(lightboxEl)) return lightboxEl;
+    lightboxEl = document.createElement('div');
+    lightboxEl.id = 'mk-lightbox';
+    lightboxEl.className = 'mk-lightbox';
+    lightboxEl.setAttribute('role', 'dialog');
+    lightboxEl.setAttribute('aria-modal', 'true');
+    lightboxEl.setAttribute('aria-label', 'Image du message');
+    lightboxEl.innerHTML = '<button type="button" class="mk-lightbox-close" aria-label="Fermer l’image">✕</button><img alt="Image du message">';
+    document.body.appendChild(lightboxEl);
+    lightboxEl.addEventListener('click', function (e) { if (e.target === lightboxEl) closeLightbox(); });
+    lightboxEl.querySelector('.mk-lightbox-close').addEventListener('click', closeLightbox);
+    return lightboxEl;
+  }
+  function openLightbox(src) {
+    if (!src) return;
+    var box = ensureLightboxDom();
+    lightboxLastFocus = document.activeElement;
+    box.querySelector('img').src = src;
+    box.classList.add('is-open');
+    document.body.classList.add('mk-lightbox-open');
+    var close = box.querySelector('.mk-lightbox-close');
+    if (close) close.focus();
+  }
+  function closeLightbox() {
+    if (!lightboxEl) return;
+    lightboxEl.classList.remove('is-open');
+    document.body.classList.remove('mk-lightbox-open');
+    lightboxEl.querySelector('img').removeAttribute('src');
+    if (lightboxLastFocus && lightboxLastFocus.focus) lightboxLastFocus.focus();
+    lightboxLastFocus = null;
+  }
   function urlBase64ToUint8Array(base64String) {
     var padding = '='.repeat((4 - base64String.length % 4) % 4);
     var base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
@@ -207,10 +945,62 @@
     await afterAuth(res.data.session || (await client.auth.getSession()).data.session);
   }
 
+  function compressImage(file, maxDim, quality) {
+    return new Promise(function (resolve) {
+      if (!file || !/^image\//.test(file.type || '') || file.type === 'image/gif' || file.type === 'image/svg+xml' || file.size < 200 * 1024) {
+        resolve(file); return;
+      }
+      var url = URL.createObjectURL(file);
+      var done = false;
+      function finish(blob) {
+        if (done) return;
+        done = true;
+        URL.revokeObjectURL(url);
+        resolve(blob && blob.size && blob.size < file.size ? blob : file);
+      }
+      function draw(img) {
+        var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+        if (!w || !h) { finish(null); return; }
+        var scale = Math.min(1, maxDim / Math.max(w, h));
+        var canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(w * scale));
+        canvas.height = Math.max(1, Math.round(h * scale));
+        var ctx = canvas.getContext('2d');
+        if (!ctx) { finish(null); return; }
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        var dataUrl = '';
+        try { dataUrl = canvas.toDataURL('image/webp', quality); } catch (e) {}
+        if (!dataUrl || dataUrl.indexOf('data:image/') !== 0) {
+          try { dataUrl = canvas.toDataURL('image/jpeg', quality); } catch (e2) { dataUrl = ''; }
+        }
+        if (!dataUrl || dataUrl.indexOf('data:image/') !== 0) { finish(null); return; }
+        try {
+          var parts = dataUrl.split(',');
+          var mime = (parts[0].match(/data:([^;]+)/) || [])[1] || 'image/jpeg';
+          var bin = atob(parts[1]);
+          var bytes = new Uint8Array(bin.length);
+          for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          finish(new Blob([bytes], { type: mime }));
+        } catch (e3) { finish(null); }
+      }
+      var img = new Image();
+      img.onload = function () { draw(img); };
+      img.onerror = function () { finish(null); };
+      img.src = url;
+    });
+  }
+  function imageExtension(file) {
+    if (file.type === 'image/webp') return 'webp';
+    if (file.type === 'image/png') return 'png';
+    if (file.type === 'image/gif') return 'gif';
+    return 'jpg';
+  }
+
   async function uploadAvatar(uid, file) {
-    var ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
+    file = await compressImage(file, 512, 0.85);
+    var ext = imageExtension(file);
     var path = uid + '/avatar.' + ext;
-    var up = await client.storage.from('avatars').upload(path, file, { upsert: true, contentType: file.type });
+    var up = await client.storage.from('avatars').upload(path, file, { upsert: true, contentType: file.type || 'image/jpeg' });
     if (up.error) return;
     var pub = client.storage.from('avatars').getPublicUrl(path);
     await client.from('profiles').update({ avatar_url: pub.data.publicUrl }).eq('id', uid);
@@ -232,11 +1022,18 @@
         state.forceProfile = false;
         state.room = state.profile.category || 'musicien';
         state.view = 'chat';
+        state.outbox = loadOutbox();
+        state.unreadRooms = {};
+        state.unreadDms = {};
+        initPresenceHeartbeat();
+        startUnreadLoop();
         await loadMembers();
         if (isAdmin()) await loadAdmin();
         await subscribeGlobalPresence();
         await subscribeRoom(state.room);
         render();
+        flushOutbox();
+        setTimeout(refreshUnread, 1000);
         enablePush();
         showWelcome(state.profile.first_name || state.profile.email);
       } else {
@@ -264,11 +1061,23 @@
   }
 
   async function doLogout() {
+    state.realtimeNonce++;
+    clearReconnectTimer();
+    state.reconnectAttempt = 0;
+    state.retrying = false;
+    closeGuide();
+    stopPolling();
+    if (state.unreadTimer) { clearInterval(state.unreadTimer); state.unreadTimer = null; }
+    if (state.markReadTimer) { clearTimeout(state.markReadTimer); state.markReadTimer = null; }
     if (state.channel) { state.channel.unsubscribe(); state.channel = null; }
     if (state.globalPresence) { state.globalPresence.unsubscribe(); state.globalPresence = null; }
     if (state.dmChannel) { state.dmChannel.unsubscribe(); state.dmChannel = null; }
     await client.auth.signOut();
     state.session = null; state.profile = null; state.view = 'auth';
+    state.online = {}; state.prevOnline = {}; state.outbox = [];
+    state.unreadRooms = {}; state.unreadDms = {};
+    state.memberCommune = 'all'; state.memberChurch = 'all'; state.memberOnlineOnly = false;
+    state.memberSearch = ''; state.memberFilter = 'all';
     render();
   }
 
@@ -288,13 +1097,16 @@
     html += '<button class="mk-icon-btn" id="mk-btn-profile" title="Mon profil">👤</button>';
     html += '<button class="mk-icon-btn" id="mk-btn-logout" title="Déconnexion">⏻</button>';
     html += '</div></div>';
+    html += '<button type="button" class="mk-guide-cta mk-open-guide" id="mk-guide-cta"><span class="mk-guide-orb mk-guide-orb--sm">✦</span><span class="mk-guide-cta-text"><strong>Hermes Guide</strong><small>Trouvez votre communauté</small></span><span class="mk-guide-cta-arrow" aria-hidden="true">→</span></button>';
     html += '<div class="mk-ms-section-title">Salons</div>';
     html += '<div class="mk-ms-rooms">';
     ROOMS.forEach(function (r) {
-      var c = 0;
-      Object.keys(state.online).forEach(function (uid) { /* count by room not tracked globally; use members */ });
+      var n = countOnlineInCategory(r.slug);
+      var unread = Number((state.unreadRooms || {})[r.slug] || 0);
       html += '<button class="mk-ms-room' + (state.mode === 'room' && state.room === r.slug ? ' is-active' : '') + '" data-room="' + r.slug + '">';
-      html += '<span class="mk-room-dot"></span>' + esc(r.label) + '</button>';
+      html += '<span class="mk-room-dot"></span><span class="mk-room-label">' + esc(r.label) + '</span>';
+      html += '<span class="mk-unread" data-unread-room="' + esc(r.slug) + '" style="' + (unread ? '' : 'display:none') + '">' + (unread > 99 ? '99+' : unread) + '</span>';
+      html += '<span class="mk-room-count" style="' + (n ? '' : 'display:none') + '">' + n + '</span></button>';
     });
     html += '</div>';
     html += '<div class="mk-ms-section-title">Messages privés</div>';
@@ -307,14 +1119,19 @@
     html += '<div class="mk-ms-thread-head">';
     if (state.mode === 'room') {
       html += '<h3>' + esc(ROOMS.find(function (r) { return r.slug === state.room; }).label) + '</h3>';
-      html += '<span class="mk-ms-sub">' + state.messages.length + ' messages</span>';
     } else if (state.dmPartner) {
+      var partnerOn = !!state.online[state.dmPartner.id];
       html += '<img src="' + esc(avatarUrl(state.dmPartner)) + '" alt="">';
-      html += '<div><div class="name">' + esc(fullName(state.dmPartner)) + '</div><div class="meta">' + esc(CAT_LABEL[state.dmPartner.category] || '') + '</div></div>';
+      html += '<div><div class="name">' + esc(fullName(state.dmPartner)) + '</div><div class="meta"><span class="mk-dm-presence' + (partnerOn ? ' is-on' : '') + '" id="mk-dm-presence">' + (partnerOn ? '● En ligne' : '○ Hors ligne') + '</span> · ' + esc(CAT_LABEL[state.dmPartner.category] || '') + '</div></div>';
     }
+    html += '<button type="button" class="mk-guide-icon mk-open-guide" title="Ouvrir Hermes Guide" aria-label="Ouvrir Hermes Guide">✦</button>';
+    html += '<button type="button" class="mk-net-state is-' + esc(state.netStatus) + '" id="mk-net-state" title="État du temps réel"><i></i><span>' + esc(NET_LABELS[state.netStatus] || NET_LABELS.connecting) + '</span></button>';
+    if (state.mode === 'room') html += '<span class="mk-ms-sub">' + state.messages.length + ' messages</span>';
     html += '</div>';
+    html += '<div class="mk-online-strip" id="mk-online-strip"></div>';
     html += '<div class="mk-ms-messages" id="mk-messages"></div>';
     html += '<div class="mk-ms-typing" id="mk-typing"></div>';
+    html += '<div class="mk-reply-bar" id="mk-reply-bar" style="display:none"></div>';
     html += '<div class="mk-ms-composer">';
     html += '<button type="button" id="mk-emoji-btn" title="Emojis">😊</button>';
     html += '<label class="mk-img-btn" title="Image"><input type="file" id="mk-img-file" accept="image/*" hidden>📷</label>';
@@ -330,8 +1147,14 @@
     html += '<h3>Personnes</h3>';
     html += '<button class="mk-chip mk-surprise" id="mk-surprise">✨ Surprends-moi</button>';
     html += '</div>';
-    html += '<input class="mk-ms-search" id="mk-search" placeholder="Rechercher un membre, métier, ville…" value="' + esc(state.memberSearch) + '">';
+    html += '<input class="mk-ms-search" id="mk-search" placeholder="Nom, métier, commune, quartier, église…" value="' + esc(state.memberSearch) + '">';
     html += '<div class="mk-ms-chips" id="mk-chips"></div>';
+    html += '<div class="mk-people-filters">';
+    html += '<select class="mk-filter-select" id="mk-filter-commune" aria-label="Filtrer par commune">' + buildFilterOptions('commune', state.memberCommune, 'Toutes les communes') + '</select>';
+    html += '<select class="mk-filter-select" id="mk-filter-church" aria-label="Filtrer par église">' + buildFilterOptions('church', state.memberChurch, 'Toutes les églises') + '</select>';
+    html += '<button type="button" class="mk-chip mk-online-filter' + (state.memberOnlineOnly ? ' is-active' : '') + '" id="mk-filter-online">● En ligne uniquement</button>';
+    html += '</div>';
+    html += '<div class="mk-people-summary" id="mk-people-summary"></div>';
     html += '<div class="mk-ms-people-list" id="mk-people"></div>';
     html += '</aside>';
     html += '</div>';
@@ -339,20 +1162,27 @@
     // floating bubbles background
     html += '<div class="mk-bubbles-bg" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>';
 
+    // Remove stray messenger copies outside the main container (old renders/duplicates).
+    document.querySelectorAll('.mk-messenger').forEach(function (el) {
+      if (!container.contains(el)) el.remove();
+    });
     container.innerHTML = html;
 
     renderMessages();
     renderChips();
     renderPeople();
     renderDms();
+    renderOnlineStrip();
     bindMessengerEvents();
     scrollMessages();
+    scheduleMarkRead();
   }
 
   function renderMessages() {
     var box = document.getElementById('mk-messages');
     if (!box) return;
-    var list = state.mode === 'room' ? state.messages : state.dms;
+    var list = (state.mode === 'room' ? state.messages.slice() : state.dms.slice()).concat(pendingForCurrent());
+    list.sort(function (a, b) { return new Date(a.created_at) - new Date(b.created_at); });
     var html = '';
     var lastDate = '';
     list.forEach(function (m) {
@@ -363,7 +1193,7 @@
       if (state.mode === 'dm') {
         p = mine ? state.profile : state.dmPartner;
       }
-      html += '<div class="mk-msg' + (mine ? ' mine' : '') + '">';
+      html += '<div class="mk-msg' + (mine ? ' mine' : '') + (m._pending ? ' is-pending' : '') + '">';
       html += '<img class="avatar" src="' + esc(avatarUrl(p)) + '" alt="">';
       html += '<div class="bubble-wrap">';
       if (!mine) html += '<div class="name">' + esc(fullName(p)) + '</div>';
@@ -371,13 +1201,51 @@
       if (m.content) bubble += esc(m.content);
       if (m.image_url) bubble += (bubble ? '<br>' : '') + '<img class="mk-msg-img" src="' + esc(m.image_url) + '" alt="image" loading="lazy">';
       html += '<div class="bubble">' + (bubble || '📷') + '</div>';
-      html += '<div class="time">' + esc(timeStr(m.created_at)) + '</div>';
+      var receipt = '';
+      if (mine && state.mode === 'dm' && !m._pending) {
+        receipt = '<span class="mk-receipt' + (m.read_at ? ' is-read' : '') + '">' + (m.read_at ? ' ✓✓' : ' ✓') + '</span>';
+      }
+      var replyBtn = (!m._pending && m.id) ? '<button class="mk-msg-reply" data-reply-id="' + esc(m.id) + '" data-reply-name="' + esc(fullName(p)) + '" data-reply-text="' + esc((m.content || '📷').slice(0, 80)) + '" title="Répondre">↩</button>' : '';
+      var delBtn = (mine && state.mode === 'room' && !m._pending && m.id) ? '<button class="mk-msg-del" data-del="' + esc(m.id) + '" title="Supprimer">✕</button>' : '';
+      html += '<div class="time">' + (m._pending ? 'Envoi…' : esc(timeStr(m.created_at))) + receipt + replyBtn + delBtn + '</div>';
       html += '</div></div>';
     });
     var moreBtn = (state.mode === 'room' && state.messages.length >= 80) ? '<button class="mk-load-more" id="mk-load-more">⬆ Charger les messages précédents</button>' : '';
     box.innerHTML = (moreBtn ? moreBtn : '') + (html || '<div class="mk-chat-empty">Aucun message. Soyez le premier !</div>');
+    var subEl = document.querySelector('.mk-ms-thread-head .mk-ms-sub');
+    if (subEl && state.mode === 'room') subEl.textContent = state.messages.length + ' messages';
     var lm = document.getElementById('mk-load-more');
     if (lm) lm.addEventListener('click', loadOlderMessages);
+    box.querySelectorAll('.mk-msg-reply').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        state.replyTo = {
+          id: btn.getAttribute('data-reply-id'),
+          name: btn.getAttribute('data-reply-name') || 'Membre',
+          text: btn.getAttribute('data-reply-text') || ''
+        };
+        var rb = document.getElementById('mk-reply-bar');
+        if (rb) {
+          rb.style.display = 'flex';
+          rb.innerHTML = '<span>↩ Réponse à <strong>' + esc(state.replyTo.name) + '</strong> : ' + esc(state.replyTo.text) + '</span><button type="button" id="mk-reply-cancel" title="Annuler">✕</button>';
+          var c = document.getElementById('mk-reply-cancel');
+          if (c) c.addEventListener('click', function () { state.replyTo = null; rb.style.display = 'none'; rb.innerHTML = ''; });
+        }
+        var inp = document.getElementById('mk-input');
+        if (inp) inp.focus();
+      });
+    });
+    box.querySelectorAll('.mk-msg-del').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var id = btn.getAttribute('data-del');
+        if (!id) return;
+        client.from('messages').delete().eq('id', id).eq('user_id', state.session.user.id).then(function (r) {
+          if (!r.error) {
+            state.messages = state.messages.filter(function (x) { return x.id !== id; });
+            renderMessages();
+          }
+        });
+      });
+    });
   }
 
   function renderChips() {
@@ -391,6 +1259,7 @@
     el.querySelectorAll('.mk-chip').forEach(function (b) {
       b.addEventListener('click', function () {
         state.memberFilter = b.getAttribute('data-f');
+        state.memberLimit = 60;
         renderPeople();
         renderChips();
       });
@@ -400,40 +1269,67 @@
   function renderPeople() {
     var el = document.getElementById('mk-people');
     if (!el) return;
-    var q = state.memberSearch.toLowerCase();
+    var me = state.profile || {};
+    var q = (state.memberSearch || '').toLowerCase();
     var list = state.members.filter(function (m) {
       if (m.id === state.session.user.id) return false;
       if (m.status && m.status !== 'approved') return false;
       if (state.memberFilter !== 'all' && m.category !== state.memberFilter) return false;
+      if (state.memberOnlineOnly && !state.online[m.id]) return false;
+      if (state.memberCommune !== 'all' && normKey(m.commune) !== normKey(state.memberCommune)) return false;
+      if (state.memberChurch !== 'all' && normKey(m.church) !== normKey(state.memberChurch)) return false;
       if (!q) return true;
-      return (fullName(m) + ' ' + (m.profession || '') + ' ' + (m.commune || '') + ' ' + (m.quartier || '') + ' ' + (m.church || '')).toLowerCase().indexOf(q) !== -1;
+      return (fullName(m) + ' ' + (m.profession || '') + ' ' + (m.commune || '') + ' ' + (m.quartier || '') + ' ' + (m.church || '') + ' ' + (CAT_LABEL[m.category] || '')).toLowerCase().indexOf(q) !== -1;
     });
-    // online first
     list.sort(function (a, b) {
-      var oa = !!state.online[a.id];
-      var ob = !!state.online[b.id];
+      var oa = !!state.online[a.id], ob = !!state.online[b.id];
       if (oa !== ob) return oa ? -1 : 1;
+      var sa = affinityScore(a), sb = affinityScore(b);
+      if (sa !== sb) return sb - sa;
       return fullName(a).localeCompare(fullName(b));
     });
+    var pageSize = 60;
+    var visible = list.slice(0, state.memberLimit || pageSize);
     var html = '';
-    list.forEach(function (m) {
+    visible.forEach(function (m) {
       var on = !!state.online[m.id];
-      html += '<div class="mk-person" data-id="' + m.id + '">';
-      html += '<div class="avatar-wrap"><img src="' + esc(avatarUrl(m)) + '" alt=""><span class="dot' + (on ? ' on' : '') + '"></span></div>';
-      var loc = state.online[m.id];
+      var tags = '';
+      if (sameText(m.church, me.church)) tags += '<span class="mk-tag is-church">Même église</span>';
+      if (sameText(m.commune, me.commune)) tags += '<span class="mk-tag is-commune">Même commune</span>';
+      if (sameText(m.quartier, me.quartier)) tags += '<span class="mk-tag is-quartier">Même quartier</span>';
+
       var dist = '';
+      var loc = state.online[m.id];
       if (loc && loc.lat && loc.lng && state.myLocation) {
         var R = 6371, dLat = (loc.lat - state.myLocation.lat) * Math.PI / 180, dLng = (loc.lng - state.myLocation.lng) * Math.PI / 180;
         var a = Math.sin(dLat/2)*Math.sin(dLat/2) + Math.cos(state.myLocation.lat*Math.PI/180)*Math.cos(loc.lat*Math.PI/180)*Math.sin(dLng/2)*Math.sin(dLng/2);
         var km = (R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))).toFixed(1);
-        dist = ' · 📍 ' + km + ' km';
+        dist = '📍 ' + km + ' km';
       }
-      if (m.church) dist += (dist ? '' : ' · ') + ' ⛪ ' + esc(m.church);
-      html += '<div class="info"><div class="name">' + esc(fullName(m)) + '</div><div class="meta">' + esc(CAT_LABEL[m.category] || '') + (m.gender ? ' · ' + (m.gender === 'femme' ? '♀' : '♂') : '') + (m.profession ? ' · ' + esc(m.profession) : '') + dist + '</div></div>';
+      var locLine = '';
+      if (m.church || m.commune || m.quartier) {
+        if (m.church) locLine += '⛪ ' + esc(m.church);
+        if (m.commune) locLine += (locLine ? ' · ' : '') + '📍 ' + esc(m.commune) + (m.quartier ? ' · ' + esc(m.quartier) : '');
+      }
+      if (dist) locLine += (locLine ? ' · ' : '') + dist;
+      var presence = on
+        ? '<span class="mk-pres is-on">● En ligne</span>'
+        : '<span class="mk-pres">' + (m.last_seen ? 'Vu ' + timeAgo(m.last_seen) : 'Hors ligne') + '</span>';
+
+      html += '<div class="mk-person" data-id="' + esc(m.id) + '">';
+      html += '<div class="avatar-wrap"><img src="' + esc(avatarUrl(m)) + '" alt=""><span class="dot' + (on ? ' on' : '') + '"></span></div>';
+      html += '<div class="info"><div class="name">' + esc(fullName(m)) + '</div>';
+      html += '<div class="meta">' + presence + ' · ' + esc(CAT_LABEL[m.category] || '') + (m.gender ? ' · ' + (m.gender === 'femme' ? '♀' : '♂') : '') + (m.profession ? ' · ' + esc(m.profession) : '') + '</div>';
+      if (locLine) html += '<div class="meta">' + locLine + '</div>';
+      if (tags) html += '<div class="mk-tags">' + tags + '</div>';
+      html += '</div>';
       if (isMod()) html += '<button class="mk-mini" data-block="' + m.id + '" title="Bloquer">🚫</button>';
       html += '</div>';
     });
-    el.innerHTML = html || '<div class="mk-chat-empty">Aucun membre.</div>';
+    if (list.length > visible.length) {
+      html += '<button type="button" class="mk-load-more" id="mk-people-more">Afficher ' + Math.min(pageSize, list.length - visible.length) + ' membre' + (Math.min(pageSize, list.length - visible.length) > 1 ? 's' : '') + ' de plus</button>';
+    }
+    el.innerHTML = html || '<div class="mk-chat-empty">Aucun membre ne correspond à ces critères.</div>';
     el.querySelectorAll('.mk-person').forEach(function (row) {
       row.addEventListener('click', function (e) {
         if (e.target && e.target.getAttribute && e.target.getAttribute('data-block')) return;
@@ -449,6 +1345,15 @@
         blockUser(id);
       });
     });
+    var more = document.getElementById('mk-people-more');
+    if (more) more.addEventListener('click', function () { state.memberLimit = (state.memberLimit || pageSize) + pageSize; renderPeople(); });
+    var onlineToggle = document.getElementById('mk-filter-online');
+    if (onlineToggle) onlineToggle.classList.toggle('is-active', !!state.memberOnlineOnly);
+    var summary = document.getElementById('mk-people-summary');
+    if (summary) {
+      var onlineN = list.filter(function (m) { return !!state.online[m.id]; }).length;
+      summary.innerHTML = '<span><strong>' + list.length + '</strong> membre' + (list.length > 1 ? 's' : '') + '</span><span>' + onlineN + ' en ligne</span>';
+    }
   }
 
   function renderDms() {
@@ -460,6 +1365,9 @@
       var other = m.sender_id === state.session.user.id ? m.recipient_id : m.sender_id;
       partners[other] = true;
     });
+    Object.keys(state.unreadDms || {}).forEach(function (uid) {
+      if (Number(state.unreadDms[uid] || 0) > 0) partners[uid] = true;
+    });
     // also include anyone we've DMed - need load. For simplicity show members with unread? Just show online members as quick DM.
     var html = '';
     var shown = 0;
@@ -467,8 +1375,12 @@
       var m = state.members.find(function (x) { return x.id === uid; });
       if (!m) return;
       var active = state.dmPartner && state.dmPartner.id === uid;
+      var unread = Number((state.unreadDms || {})[uid] || 0);
       html += '<button class="mk-dm-item' + (active ? ' is-active' : '') + '" data-dm="' + uid + '">';
-      html += '<img src="' + esc(avatarUrl(m)) + '" alt=""> ' + esc(fullName(m)) + '</button>';
+      html += '<img src="' + esc(avatarUrl(m)) + '" alt="">';
+      html += '<span class="mk-dm-name">' + esc(fullName(m)) + '</span>';
+      if (unread) html += '<span class="mk-unread">' + (unread > 99 ? '99+' : unread) + '</span>';
+      html += '</button>';
       shown++;
     });
     if (!shown) html = '<small class="mk-muted">Cliquez sur un membre pour discuter en privé.</small>';
@@ -496,6 +1408,7 @@
     state.dms = res.data || [];
     renderMessages();
     scrollMessages();
+    scheduleMarkRead();
     subscribeDm(partner.id);
   }
 
@@ -524,9 +1437,26 @@
     var admin = document.getElementById('mk-btn-admin');
     if (admin) admin.addEventListener('click', function () { state.view = 'admin'; loadAdmin(); render(); });
     var search = document.getElementById('mk-search');
-    if (search) search.addEventListener('input', function () { state.memberSearch = search.value; renderPeople(); });
+    if (search) search.addEventListener('input', function () { state.memberSearch = search.value; state.memberLimit = 60; renderPeople(); });
     var surprise = document.getElementById('mk-surprise');
     if (surprise) surprise.addEventListener('click', surpriseMe);
+    var fCommune = document.getElementById('mk-filter-commune');
+    if (fCommune) fCommune.addEventListener('change', function () { state.memberCommune = fCommune.value; state.memberLimit = 60; renderPeople(); });
+    var fChurch = document.getElementById('mk-filter-church');
+    if (fChurch) fChurch.addEventListener('change', function () { state.memberChurch = fChurch.value; state.memberLimit = 60; renderPeople(); });
+    var fOnline = document.getElementById('mk-filter-online');
+    if (fOnline) fOnline.addEventListener('click', function () { state.memberOnlineOnly = !state.memberOnlineOnly; state.memberLimit = 60; renderPeople(); });
+    var netBtn = document.getElementById('mk-net-state');
+    if (netBtn) netBtn.addEventListener('click', function () { if (state.netStatus !== 'ok') retryRealtime(); });
+    document.querySelectorAll('.mk-open-guide').forEach(function (b) { b.addEventListener('click', openGuide); });
+    var strip = document.getElementById('mk-online-strip');
+    if (strip) strip.addEventListener('click', function (e) {
+      var b = e.target && e.target.closest ? e.target.closest('.mk-bubble-person') : null;
+      if (!b) return;
+      var id = b.getAttribute('data-uid');
+      var m = state.members.find(function (x) { return x.id === id; });
+      if (m) openDm(m);
+    });
     document.querySelectorAll('.mk-mobile-tabs button').forEach(function (b) {
       b.addEventListener('click', function () {
         document.querySelectorAll('.mk-mobile-tabs button').forEach(function (x) { x.classList.remove('is-active'); });
@@ -561,11 +1491,14 @@
   var EMOJIS = ['😀','😂','🥰','😎','🤔','👍','🙏','🔥','❤️','🎉','😭','😡','🤝','💪','👏','🙌','✨','🌟','💯','🎵','🎶','🙌','👏','🙏','😂','😊','😍','🤩','😘','🥰','😎','🤗','🙂','😉','😋','😛','😜','🤪','😏','😒','😞','😔','😟','😕','🙁','☹️','😣','😖','😫','😩','🥺','😢','😤','😠','😡','🤬','🤯','😳','🥵','🥶','😱','😨','😰','😥','😓','🤗','🤔','🤭','🤫','🤥','😶','😐','😑','😬','🙄','😯','😦','😧','😮','😲','🥱','😴','🤤','😪','😵','🤐','🥴','🤢','🤮','🤧','😷','🤒','🤕','🤑','🤠','😈','👿','👹','👺','🤡','👻','💀','👽','🤖','🎃','😺','😸','😹','😻','😼','😽','🙀','😿','😾'];
 
   async function uploadChatImage(file) {
+    if (!/^image\//.test(file.type || '')) { showToast('Le fichier choisi n’est pas une image.', 'warn'); return null; }
+    if (file.size > 15 * 1024 * 1024) { showToast('Image trop lourde (15 Mo maximum).', 'warn'); return null; }
+    file = await compressImage(file, 1600, 0.82);
     var uid = state.session.user.id;
-    var ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
+    var ext = imageExtension(file);
     var path = uid + '/' + Date.now() + '.' + ext;
-    var res = await client.storage.from('chat-images').upload(path, file, { cacheControl: '3600', upsert: false });
-    if (res.error) { alert('Erreur image : ' + res.error.message); return null; }
+    var res = await client.storage.from('chat-images').upload(path, file, { cacheControl: '3600', upsert: false, contentType: file.type || 'image/jpeg' });
+    if (res.error) { showToast('Erreur image : ' + res.error.message, 'err'); return null; }
     var pub = client.storage.from('chat-images').getPublicUrl(path);
     return pub.data.publicUrl;
   }
@@ -574,19 +1507,80 @@
     var input = document.getElementById('mk-input');
     if (!input) return;
     var text = input.value.trim();
+    if (state.replyTo && text) {
+      text = '↩ @' + state.replyTo.name + ' : « ' + state.replyTo.text + ' »\n' + text;
+      state.replyTo = null;
+      var rb = document.getElementById('mk-reply-bar');
+      if (rb) { rb.style.display = 'none'; rb.innerHTML = ''; }
+    }
     var fileInput = document.getElementById('mk-img-file');
     var file = fileInput && fileInput.files && fileInput.files[0];
     if (!text && !file) return;
+    if (text.length > 2000) { showToast('Message trop long (2000 caractères maximum).', 'warn'); return; }
+    var now = Date.now();
+    if (now - (sendMessage._last || 0) < 900) { showToast('Doucement 🙂 Patientez un instant avant le prochain message.', 'warn'); return; }
+    sendMessage._last = now;
     var btn = document.getElementById('mk-send');
     if (btn) btn.disabled = true;
+    var uid = state.session.user.id;
+    var kind = state.mode;
+    var partner = state.dmPartner;
+    var targetId = kind === 'dm' && partner ? partner.id : null;
     var imageUrl = null;
-    if (file) { imageUrl = await uploadChatImage(file); if (fileInput) fileInput.value = ''; }
-    if (state.mode === 'room') {
-      await client.from('messages').insert({ room: state.room, user_id: state.session.user.id, content: text, image_url: imageUrl });
-    } else if (state.dmPartner) {
-      await client.from('direct_messages').insert({ sender_id: state.session.user.id, recipient_id: state.dmPartner.id, content: text, image_url: imageUrl });
+    if (file) {
+      if (!navigator.onLine) { if (btn) btn.disabled = false; showToast('Connexion requise pour envoyer une image.', 'err'); return; }
+      imageUrl = await uploadChatImage(file);
+      if (fileInput) fileInput.value = '';
+      if (!imageUrl) { if (btn) btn.disabled = false; return; }
     }
+    var base = kind === 'room'
+      ? { room: state.room, user_id: uid, content: text, image_url: imageUrl }
+      : (partner ? { sender_id: uid, recipient_id: partner.id, content: text, image_url: imageUrl } : null);
+    if (!base) { if (btn) btn.disabled = false; return; }
+
+    var tempId = 'tmp-' + now + '-' + Math.random().toString(36).slice(2, 8);
+    var temp = {
+      id: tempId, _pending: true, created_at: new Date(now).toISOString(), content: text, image_url: imageUrl,
+      user_id: uid, sender_id: uid, recipient_id: targetId, profiles: state.profile
+    };
     input.value = '';
+    if (kind === 'room') state.messages.push(temp); else state.dms.push(temp);
+    renderMessages();
+    scrollMessages();
+
+    var queueIt = function () {
+      removeLocalMessage(tempId, kind);
+      addToOutbox({ id: tempId, kind: kind, room: state.room, sender_id: uid, recipient_id: targetId, content: text, image_url: imageUrl, created_at: temp.created_at });
+      renderMessages();
+      if (btn) btn.disabled = false;
+      input.focus();
+    };
+
+    if (!navigator.onLine) {
+      queueIt();
+      showToast('Hors ligne : message mis en attente, il partira automatiquement.', 'warn');
+      return;
+    }
+    try {
+      var table = kind === 'room' ? 'messages' : 'direct_messages';
+      var res = await client.from(table).insert(base).select().single();
+      if (res.error) throw res.error;
+      removeLocalMessage(tempId, kind);
+      if (kind === 'room') upsertRoomMessage(res.data); else upsertDmMessage(res.data);
+      renderMessages();
+      scrollMessages();
+    } catch (err) {
+      removeLocalMessage(tempId, kind);
+      if (isNetworkError(err)) {
+        addToOutbox({ id: tempId, kind: kind, room: state.room, sender_id: uid, recipient_id: targetId, content: text, image_url: imageUrl, created_at: temp.created_at });
+        renderMessages();
+        showToast('Connexion perdue : message mis en attente, envoi automatique au retour du réseau.', 'warn');
+      } else {
+        input.value = text;
+        renderMessages();
+        showToast('Envoi impossible : ' + ((err && err.message) || 'erreur inconnue'), 'err');
+      }
+    }
     if (btn) btn.disabled = false;
     input.focus();
   }
@@ -623,6 +1617,8 @@
   }
 
   async function subscribeRoom(room) {
+    var nonce = ++state.realtimeNonce;
+    setNetState('connecting');
     if (state.channel) { state.channel.unsubscribe(); state.channel = null; }
     if (state.presence) { state.presence.unsubscribe(); state.presence = null; }
     state.messages = [];
@@ -633,24 +1629,55 @@
       .eq('room', room)
       .order('created_at', { ascending: true })
       .limit(80);
+    if (nonce !== state.realtimeNonce) return;
     state.messages = res.data || [];
     renderMessages();
     scrollMessages();
+    scheduleMarkRead();
 
     state.channel = client.channel('msgs:' + room)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: 'room=eq.' + room }, async function (payload) {
         var msg = payload.new;
+        if (!msg || !msg.id || state.mode !== 'room' || state.room !== room) return;
         var pr = await client.from('profiles').select('first_name,last_name,avatar_url,category,profession').eq('id', msg.user_id).single();
         msg.profiles = pr.data || {};
-        state.messages.push(msg);
+        upsertRoomMessage(msg);
         renderMessages();
         scrollMessages();
         // notify if not mine
         if (msg.user_id !== state.session.user.id && document.hidden) {
           showLocalNotification(fullName(pr.data), msg.content);
         }
+        scheduleMarkRead();
       })
-      .subscribe();
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'messages', filter: 'room=eq.' + room }, function (payload) {
+        var msg = payload.new;
+        if (!msg || !msg.id || state.mode !== 'room' || state.room !== room) return;
+        for (var i = 0; i < state.messages.length; i++) {
+          if (state.messages[i].id === msg.id) {
+            msg.profiles = state.messages[i].profiles || {};
+            state.messages[i] = msg;
+            renderMessages();
+            break;
+          }
+        }
+      })
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'messages', filter: 'room=eq.' + room }, function (payload) {
+        var oldId = payload.old && payload.old.id;
+        if (!oldId || state.mode !== 'room' || state.room !== room) return;
+        var before = state.messages.length;
+        state.messages = state.messages.filter(function (m) { return m.id !== oldId; });
+        if (state.messages.length !== before) renderMessages();
+      })
+      .subscribe(function (status) {
+        if (nonce !== state.realtimeNonce) return;
+        if (status === 'SUBSCRIBED') { markRealtimeOk(); }
+        else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+          setNetState(navigator.onLine ? 'reconnecting' : 'offline');
+          startPolling();
+          scheduleAutoReconnect();
+        }
+      });
 
     state.presence = client.channel('pres:' + room, { config: { presence: { key: state.session.user.id } } });
     state.presence
@@ -665,45 +1692,88 @@
         updateTyping();
       })
       .subscribe(async function (status) {
-        if (status === 'SUBSCRIBED') {
+        if (status === 'SUBSCRIBED' && nonce === state.realtimeNonce) {
           await state.presence.track({ user_id: state.session.user.id, typing: false, name: fullName(state.profile) });
         }
       });
   }
 
   async function subscribeDm(partnerId) {
+    var nonce = ++state.realtimeNonce;
+    setNetState('connecting');
     if (state.dmChannel) { state.dmChannel.unsubscribe(); state.dmChannel = null; }
     state.dmChannel = client.channel('dm:' + state.session.user.id)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'direct_messages' }, function (payload) {
         var msg = payload.new;
         if (!((msg.sender_id === state.session.user.id && msg.recipient_id === partnerId) ||
               (msg.sender_id === partnerId && msg.recipient_id === state.session.user.id))) return;
-        state.dms.push(msg);
+        upsertDmMessage(msg);
         if (state.mode === 'dm' && state.dmPartner && state.dmPartner.id === partnerId) {
           renderMessages();
           scrollMessages();
+          scheduleMarkRead();
         }
         renderDms();
       })
-      .subscribe();
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'direct_messages' }, function (payload) {
+        var msg = payload.new;
+        if (!msg || !msg.id) return;
+        var mineToPartner = msg.sender_id === state.session.user.id && msg.recipient_id === partnerId;
+        var incomingFromPartner = msg.sender_id === partnerId && msg.recipient_id === state.session.user.id;
+        if (!mineToPartner && !incomingFromPartner) return;
+        if (state.mode !== 'dm' || !state.dmPartner || state.dmPartner.id !== partnerId) return;
+        if (incomingFromPartner) { scheduleMarkRead(); return; }
+        for (var i = 0; i < state.dms.length; i++) {
+          if (state.dms[i].id === msg.id) { state.dms[i].read_at = msg.read_at; break; }
+        }
+        renderMessages();
+      })
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'direct_messages' }, function (payload) {
+        var oldId = payload.old && payload.old.id;
+        if (!oldId || state.mode !== 'dm') return;
+        var before = state.dms.length;
+        state.dms = state.dms.filter(function (m) { return m.id !== oldId; });
+        if (state.dms.length !== before) { renderMessages(); renderDms(); }
+      })
+      .subscribe(function (status) {
+        if (nonce !== state.realtimeNonce) return;
+        if (status === 'SUBSCRIBED') { markRealtimeOk(); }
+        else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+          setNetState(navigator.onLine ? 'reconnecting' : 'offline');
+          startPolling();
+          scheduleAutoReconnect();
+        }
+      });
   }
 
   async function subscribeGlobalPresence() {
     if (state.globalPresence) { state.globalPresence.unsubscribe(); state.globalPresence = null; }
     state.globalPresence = client.channel('global-presence', { config: { presence: { key: state.session.user.id } } });
     state.globalPresence
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'profiles' }, function (payload) {
+        var p = payload.new;
+        if (!p || !p.id) return;
+        if (state.session && p.id === state.session.user.id) {
+          state.profile = p;
+          if (p.status === 'blocked') { state.view = 'blocked'; render(); return; }
+          if (p.status === 'pending') { state.view = 'pending'; render(); return; }
+          if (p.status === 'approved' && state.view !== 'chat') { state.view = 'chat'; render(); }
+        }
+        for (var i = 0; i < state.members.length; i++) {
+          if (state.members[i].id === p.id) { state.members[i] = p; renderPeople(); break; }
+        }
+      })
       .on('presence', { event: 'sync' }, function () {
         var s = state.globalPresence.presenceState();
         state.online = {};
         Object.keys(s).forEach(function (k) {
           (s[k] || []).forEach(function (meta) {
-            state.online[meta.user_id] = meta;
+            var uid = meta.user_id || k;
+            var cur = state.online[uid];
+            if (!cur || (meta.category && !cur.category) || (meta.name && !cur.name)) state.online[uid] = meta;
           });
         });
-        renderPeople();
-        // refresh sidebar count
-        var fc = document.querySelector('.mk-ms-footer small');
-        if (fc) fc.textContent = Object.keys(state.online).length + ' en ligne';
+        updatePresenceUI();
       })
       .subscribe(async function (status) {
         if (status === 'SUBSCRIBED') {
@@ -995,13 +2065,91 @@
     setTimeout(function () { t.classList.remove('is-show'); setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, 400); }, 4000);
   }
 
+  // ---------- Non-lus et accusés de lecture ----------
+  function refreshUnread() {
+    if (!state.session || !state.profile || state.profile.status !== 'approved') return;
+    if (typeof client.rpc !== 'function') return;
+    client.rpc('mk_unread_overview').then(function (res) {
+      if (!res || res.error || res.data == null) return;
+      var data = res.data;
+      state.unreadRooms = data.rooms || {};
+      state.unreadDms = data.dms || {};
+      updateUnreadUI();
+    }, function () {});
+  }
+  function updateUnreadUI() {
+    document.querySelectorAll('[data-unread-room]').forEach(function (el) {
+      var n = Number((state.unreadRooms || {})[el.getAttribute('data-unread-room')] || 0);
+      el.textContent = n > 99 ? '99+' : n;
+      el.style.display = n ? 'inline-flex' : 'none';
+    });
+    renderDms();
+  }
+  function startUnreadLoop() {
+    if (state.unreadTimer) { clearInterval(state.unreadTimer); state.unreadTimer = null; }
+    state.unreadTimer = setInterval(function () {
+      if (state.session && document.visibilityState === 'visible') refreshUnread();
+    }, 30000);
+    if (!state.unreadLoopStarted) {
+      state.unreadLoopStarted = true;
+      document.addEventListener('visibilitychange', function () {
+        if (!state.session) return;
+        if (document.visibilityState === 'visible') { refreshUnread(); scheduleMarkRead(); }
+      });
+    }
+  }
+  function scheduleMarkRead() {
+    if (!state.session || !state.profile || state.profile.status !== 'approved') return;
+    if (state.view !== 'chat' || document.visibilityState !== 'visible') return;
+    if (state.markReadTimer) clearTimeout(state.markReadTimer);
+    state.markReadTimer = setTimeout(function () { state.markReadTimer = null; markCurrentRead(); }, 800);
+  }
+  function markCurrentRead() {
+    if (!state.session || !state.profile || state.profile.status !== 'approved') return;
+    if (state.view !== 'chat' || document.visibilityState !== 'visible') return;
+    if (typeof client.rpc !== 'function') return;
+    if (state.mode === 'room') {
+      var room = state.room;
+      if (state.unreadRooms && state.unreadRooms[room]) { delete state.unreadRooms[room]; updateUnreadUI(); }
+      client.rpc('mk_mark_room_read', { p_room: room }).then(function () {}, function () {});
+    } else if (state.mode === 'dm' && state.dmPartner) {
+      var peer = state.dmPartner.id;
+      if (state.unreadDms && state.unreadDms[peer]) { delete state.unreadDms[peer]; updateUnreadUI(); }
+      client.rpc('mk_mark_dm_read', { p_partner: peer }).then(function () {}, function () {});
+    }
+  }
+
+  // ---------- Réseau : reprise automatique ----------
+  document.addEventListener('click', function (e) {
+    var img = e.target && e.target.closest ? e.target.closest('.mk-msg-img') : null;
+    if (img) openLightbox(img.getAttribute('src'));
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && lightboxEl && lightboxEl.classList.contains('is-open')) closeLightbox();
+  });
+  window.addEventListener('offline', function () {
+    clearReconnectTimer();
+    setNetState('offline');
+    stopPolling();
+  });
+  window.addEventListener('online', function () {
+    if (!state.session) return;
+    setNetState('connecting');
+    startPolling();
+    flushOutbox();
+    pollNewMessages();
+    setTimeout(function () {
+      if (state.session && state.netStatus !== 'ok') retryRealtime();
+    }, 1500);
+  });
+
   // ---------- INIT ----------
   async function init() {
     var sessRes = await client.auth.getSession();
     state.session = sessRes.data.session;
     client.auth.onAuthStateChange(function (event, session) {
       state.session = session;
-      if (session) { afterAuth(session); } else { state.profile = null; state.view = 'auth'; render(); }
+      if (session) { afterAuth(session); } else { closeGuide(); state.profile = null; state.view = 'auth'; render(); }
     });
     if (state.session) {
       await afterAuth(state.session);
@@ -1011,4 +2159,20 @@
   }
 
   init();
+})();
+
+/* MK Tchat v3 — hauteur réelle du header du site et de la barre d'admin :
+   garantit que l'application occupe exactement l'écran sous le menu. */
+(function () {
+  function syncChatLayoutVars() {
+    var header = document.querySelector('.site-header');
+    var bar = document.getElementById('wpadminbar');
+    var h = header ? Math.round(header.getBoundingClientRect().height) : 82;
+    var b = bar ? Math.round(bar.getBoundingClientRect().height) : 0;
+    document.body.style.setProperty('--mk-header-h', h + 'px');
+    document.body.style.setProperty('--mk-adminbar-h', b + 'px');
+  }
+  syncChatLayoutVars();
+  window.addEventListener('resize', syncChatLayoutVars);
+  window.addEventListener('load', syncChatLayoutVars);
 })();

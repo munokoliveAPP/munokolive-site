@@ -8,7 +8,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'MK_VERSION', '2.9.0' );
+define( 'MK_VERSION', '3.4.0' );
 
 /* -------------------------------------------------------------------------
  * Réglages du thème
@@ -50,18 +50,10 @@ function munokolive_setup() {
 	) );
 }
 add_action( 'after_setup_theme', 'munokolive_setup' );
-/* Masquer la barre d'admin WordPress pour tout le monde sauf les super admins. */
-add_action( 'after_setup_theme', function () {
-	if ( ! current_user_can( 'manage_options' ) ) {
-		show_admin_bar( false );
-	}
-} );
-
 /* -------------------------------------------------------------------------
  * Styles et scripts
  * ---------------------------------------------------------------------- */
 function munokolive_assets() {
-	wp_enqueue_style( 'munokolive', get_stylesheet_uri(), array(), MK_VERSION );
 	wp_enqueue_style( 'munokolive-theme', get_template_directory_uri() . '/assets/css/theme.css', array(), MK_VERSION );
 	wp_enqueue_script( 'munokolive', get_template_directory_uri() . '/assets/js/theme.js', array(), MK_VERSION, true );
 	if ( is_singular() && comments_open() && get_option( 'thread_comments' ) ) {
@@ -420,9 +412,11 @@ function mk_logo_url( $full = false ) {
 }
 
 function mk_the_logo() {
+	$logo_id = (int) get_theme_mod( 'custom_logo' );
+	$srcset  = $logo_id ? wp_get_attachment_image_srcset( $logo_id, 'full' ) : '';
 	?>
 	<a class="brand" href="<?php echo esc_url( home_url( '/' ) ); ?>" aria-label="<?php echo esc_attr( get_bloginfo( 'name' ) ); ?>">
-		<img class="brand-logo" src="<?php echo esc_url( mk_logo_url() ); ?>" alt="<?php echo esc_attr( get_bloginfo( 'name' ) . ' — logo officiel' ); ?>" width="900" height="538">
+		<img class="brand-logo" src="<?php echo esc_url( mk_logo_url() ); ?>" alt="<?php echo esc_attr( get_bloginfo( 'name' ) . ' — logo officiel' ); ?>" width="900" height="538" decoding="async"<?php if ( $srcset ) : ?> srcset="<?php echo esc_attr( $srcset ); ?>" sizes="(max-width: 620px) 76px, 100px"<?php endif; ?>>
 	</a>
 	<?php
 }
