@@ -104,6 +104,7 @@ hr{border:0;border-top:1px solid var(--line);margin:3rem 0}
 }
 .eyebrow::before{content:"";width:26px;height:1px;background:var(--gold);display:block}
 .section--navy .eyebrow{color:var(--gold-soft)}
+.section:not(.president):not(.quote-band):not(.section--navy):not(.cta-band) .eyebrow{color:#7A5B00}
 .lead{font-size:clamp(1.05rem,1.4vw,1.22rem);line-height:1.75;color:#3F5471;font-weight:400}
 .section--navy .lead{color:rgba(255,255,255,.72)}
 .script{font-family:var(--font-display);font-style:italic;color:var(--gold)}
@@ -431,7 +432,7 @@ textarea{min-height:150px;resize:vertical}
 /* ---------- Footer ---------- */
 .site-footer{background:var(--navy-900);color:rgba(255,255,255,.62);font-size:.9rem;position:relative}
 .footer-main{display:grid;grid-template-columns:1.5fr 1fr 1fr 1.3fr;gap:clamp(28px,4vw,54px);padding:clamp(56px,7vw,86px) 0 clamp(40px,5vw,60px)}
-.site-footer h4{color:#fff;font-family:var(--font-body);font-size:.76rem;letter-spacing:.2em;text-transform:uppercase;margin-bottom:1.2rem;font-weight:600}
+.site-footer h3{color:#fff;font-family:var(--font-body);font-size:.76rem;letter-spacing:.2em;text-transform:uppercase;margin-bottom:1.2rem;font-weight:600}
 .site-footer .brand-name{color:#fff}
 .site-footer p{color:rgba(255,255,255,.55);font-size:.88rem;max-width:300px}
 .footer-links{list-style:none;margin:0;padding:0;display:grid;gap:.6rem}
@@ -443,6 +444,7 @@ textarea{min-height:150px;resize:vertical}
 .footer-socials svg{width:15px;height:15px}
 .footer-bottom{border-top:1px solid rgba(255,255,255,.1);padding:1.4rem 0;display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;font-size:.78rem;color:rgba(255,255,255,.42)}
 .footer-bottom nav{display:flex;gap:1.2rem;flex-wrap:wrap}
+.footer-legal-list{list-style:none;margin:0;padding:0;display:flex;gap:1.2rem;flex-wrap:wrap}
 .footer-bottom a:hover{color:var(--gold-soft)}
 .footer-news small{display:block;margin-top:.7rem;font-size:.72rem;color:rgba(255,255,255,.35)}
 
@@ -1039,4 +1041,26 @@ html{scroll-padding-top:100px}
 @media (max-width:640px){
   .mk-forum-spaces{gap:.4rem}
   .mk-forum-tab{font-size:.82rem;padding:.42rem .75rem}
+}
+@media (max-width:620px){
+  .footer-bottom nav .footer-legal-list{gap:.4rem 1rem}
+}
+
+/* ==========================================================================
+   MISE EN PAGE — aucun débordement horizontal + boutons Tchat / Contact
+   placés dans la barre du haut (et dans le menu mobile).
+   ========================================================================== */
+html,body{overflow-x:clip}
+.header-inner{min-width:0;max-width:100%}
+.primary-nav{min-width:0}
+.topbar-right{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;min-width:0;margin-left:auto}
+.topbar-actions{display:flex;align-items:center;gap:.5rem;flex-shrink:0}
+.topbar-btn{display:inline-flex;align-items:center;gap:.4rem;padding:.28rem .8rem;border-radius:999px;font-size:.72rem;font-weight:700;letter-spacing:.02em;line-height:1.5;white-space:nowrap;transition:transform .2s,box-shadow .2s}
+.topbar-btn--chat{background:linear-gradient(135deg,#0A1E82,#1e3a8a);color:#fff!important;box-shadow:0 6px 16px -8px rgba(10,30,130,.9)}
+.topbar-btn--gold{background:linear-gradient(120deg,#FFD400,#FFB800);color:#0A1330!important;box-shadow:0 6px 16px -8px rgba(255,200,0,.9)}
+.topbar-btn:hover{transform:translateY(-1px)}
+.topbar-btn .btn-chat-dot{width:7px;height:7px;box-shadow:0 0 0 2px rgba(34,197,94,.3)}
+@media (max-width:1080px){
+  .topbar-actions{display:none}
+  .nav-drawer .btn + .btn{margin-top:.7rem}
 }

@@ -8,7 +8,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'MK_VERSION', '3.10.0' );
+define( 'MK_VERSION', '3.11.1' );
 
 /* -------------------------------------------------------------------------
  * Réglages du thème
@@ -595,6 +595,32 @@ function munokolive_widgets() {
 	) );
 }
 add_action( 'widgets_init', 'munokolive_widgets' );
+
+/* -------------------------------------------------------------------------
+ * Menu : supprime les entrées en double à l'affichage
+ * (le menu WP contient deux copies de chaque entrée, ce qui élargit la page).
+ * ---------------------------------------------------------------------- */
+function mk_dedupe_menu_items( $items, $args ) {
+	if ( empty( $items ) || ! is_array( $items ) ) {
+		return $items;
+	}
+	$seen = array();
+	$sigs = array();
+	$out  = array();
+	foreach ( $items as $item ) {
+		$parent = (int) $item->menu_item_parent;
+		$parent_sig = ( $parent && isset( $sigs[ $parent ] ) ) ? $sigs[ $parent ] : '';
+		$sig = $parent_sig . '>' . $item->url . '|' . $item->title;
+		$sigs[ (int) $item->ID ] = $sig;
+		if ( isset( $seen[ $sig ] ) ) {
+			continue;
+		}
+		$seen[ $sig ] = true;
+		$out[] = $item;
+	}
+	return $out;
+}
+add_filter( 'wp_nav_menu_objects', 'mk_dedupe_menu_items', 5, 2 );
 
 /* -------------------------------------------------------------------------
  * Réglages de lecture : page d'accueil = front-page.php

@@ -29,6 +29,8 @@ if ( has_nav_menu( 'primary' ) ) {
 		var q=new URLSearchParams(location.search),l=q.get('lang');
 		if(l==='fr'||l==='en'){document.cookie='mk_lang='+l+';path=/;max-age=31536000;samesite=lax';return;}
 		var m=document.cookie.match(/(?:^|;\s*)mk_lang=(fr|en)/);
+		var ua=navigator.userAgent||'';
+		if(/(bot|crawler|spider|slurp|bingpreview|facebookexternalhit|twitterbot|linkedinbot|pinterest|whatsapp|googleother|headlesschrome|lighthouse)/i.test(ua)){return;}
 		var want=m?m[1]:(((navigator.language||'fr').toLowerCase().indexOf('fr')===0)?'fr':'en');
 		var cur=(document.documentElement.lang||'fr').toLowerCase();
 		if((want==='en'&&cur.indexOf('en')!==0)||(want==='fr'&&cur.indexOf('en')===0)){location.replace(location.pathname+'?lang='+want+location.hash);}
@@ -65,7 +67,11 @@ if ( has_nav_menu( 'primary' ) ) {
 			<?php endif; ?>
 			<span class="topbar-text"><?php echo esc_html( mk_option( 'topbar_text' ) ); ?></span>
 		</div>
-		<div class="topbar-contact">
+		<div class="topbar-right">
+			<div class="topbar-actions">
+				<a class="topbar-btn topbar-btn--chat" href="<?php echo esc_url( mk_page_url( 'tchat' ) ); ?>"><span class="btn-chat-dot"></span>💬 Tchat</a>
+				<a class="topbar-btn topbar-btn--gold" href="<?php echo esc_url( mk_page_url( 'contact' ) ); ?>"><?php echo esc_html( mk_option( 'header_cta_label' ) ); ?></a>
+			</div>
 			<div class="topbar-socials"><?php echo mk_social_links(); // phpcs:ignore ?></div>
 			<?php mk_lang_switcher(); ?>
 		</div>
@@ -95,10 +101,6 @@ if ( has_nav_menu( 'primary' ) ) {
 		</nav>
 
 		<div class="header-cta">
-			<a class="btn btn--chat btn--sm" href="<?php echo esc_url( mk_page_url( 'tchat' ) ); ?>"><span class="btn-chat-dot"></span>💬 Tchat</a>
-			<a class="btn btn--gold btn--sm" href="<?php echo esc_url( mk_page_url( 'contact' ) ); ?>">
-				<?php echo esc_html( mk_option( 'header_cta_label' ) ); ?>
-			</a>
 			<button class="nav-toggle" aria-expanded="false" aria-controls="nav-drawer" aria-label="<?php esc_attr_e( 'Ouvrir le menu', 'munokolive' ); ?>">
 				<span></span><span></span><span></span>
 			</button>
@@ -111,6 +113,7 @@ if ( has_nav_menu( 'primary' ) ) {
 	<nav class="primary-nav" aria-label="<?php esc_attr_e( 'Menu mobile', 'munokolive' ); ?>">
 		<?php echo $mk_menu_html; // phpcs:ignore WordPress.Security.EscapeOutput ?>
 	</nav>
+	<a class="btn btn--chat" href="<?php echo esc_url( mk_page_url( 'tchat' ) ); ?>"><span class="btn-chat-dot"></span>💬 Tchat</a>
 	<a class="btn btn--gold" href="<?php echo esc_url( mk_page_url( 'contact' ) ); ?>"><?php echo esc_html( mk_option( 'header_cta_label' ) ); ?></a>
 	<?php if ( mk_whatsapp_url() ) : ?>
 		<a class="btn btn--ghost" href="<?php echo esc_url( mk_whatsapp_url() ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'Écrire sur WhatsApp', 'munokolive' ); ?></a>
