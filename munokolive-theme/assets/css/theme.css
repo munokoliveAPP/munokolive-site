@@ -1063,3 +1063,12 @@ html,body{overflow-x:clip}
 @media (max-width:1080px){
   .nav-drawer .btn + .btn{margin-top:.7rem}
 }
+
+/* Elementor : sections pleine largeur sans marges pour conserver le design du site */
+.elementor .mk-el-section > .elementor-container{max-width:none!important;width:100%!important;margin:0!important;padding:0!important}
+.elementor .mk-el-section > .elementor-container > .elementor-column{padding:0!important}
+.elementor .mk-el-section .elementor-widget-wrap{padding:0!important}
+.elementor .mk-el-section .elementor-widget{margin:0!important}
+.elementor .mk-el-section .elementor-widget-container{margin:0!important}
+.elementor .mk-el-section .elementor-widget-text-editor p:last-child{margin-bottom:0}
+body.mk-chat-page .elementor{width:100%}

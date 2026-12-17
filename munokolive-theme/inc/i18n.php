@@ -330,6 +330,37 @@ add_filter( 'gettext', 'mk_filter_gettext', 10, 3 );
  * Traduction automatique des contenus (pages, articles, menus)
  * Résultat mis en cache 30 jours pour rester rapide.
  * ---------------------------------------------------------------------- */
+function mk_split_translate_chunks( $text, $max = 4000 ) {
+	if ( strlen( $text ) <= $max ) {
+		return array( $text );
+	}
+	$tokens = preg_split( '/(<[^>]+>)/', $text, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY );
+	$parts  = array();
+	$cur    = '';
+	foreach ( (array) $tokens as $token ) {
+		if ( strlen( $token ) > $max && '<' !== substr( $token, 0, 1 ) ) {
+			$words = preg_split( '/(\s+)/u', $token, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY );
+			foreach ( (array) $words as $word ) {
+				if ( '' !== $cur && strlen( $cur . $word ) > $max ) {
+					$parts[] = $cur;
+					$cur     = '';
+				}
+				$cur .= $word;
+			}
+			continue;
+		}
+		if ( '' !== $cur && strlen( $cur . $token ) > $max ) {
+			$parts[] = $cur;
+			$cur     = '';
+		}
+		$cur .= $token;
+	}
+	if ( '' !== $cur ) {
+		$parts[] = $cur;
+	}
+	return $parts;
+}
+
 function mk_translate_text( $text ) {
 	if ( ! mk_is_en() || ! is_string( $text ) || '' === trim( $text ) ) {
 		return $text;
@@ -340,11 +371,7 @@ function mk_translate_text( $text ) {
 		return $cached;
 	}
 	$result = $text;
-	if ( strlen( $text ) <= 4500 ) {
-		$parts = array( $text );
-	} else {
-		$parts = preg_split( '/(?<=<\/p>)/', $text );
-	}
+	$parts = mk_split_translate_chunks( $text, 4000 );
 	$out = '';
 	foreach ( $parts as $part ) {
 		if ( '' === trim( $part ) ) {

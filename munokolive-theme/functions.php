@@ -8,7 +8,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'MK_VERSION', '3.15.0' );
+define( 'MK_VERSION', '3.16.0' );
 
 /* -------------------------------------------------------------------------
  * Réglages du thème
@@ -157,9 +157,7 @@ function mk_dequeue_frontend_extras() {
 		}
 	}
 }
-add_action( 'wp_print_styles', 'mk_dequeue_frontend_extras', 100 );
-add_action( 'wp_print_scripts', 'mk_dequeue_frontend_extras', 100 );
-add_action( 'wp_footer', 'mk_dequeue_frontend_extras', 1 );
+/* Elementor est chargé sur le site public : toutes les pages, l'en-tête et le pied de page sont éditables avec Elementor. */
 
 function mk_defer_theme_script( $tag, $handle, $src ) {
 	if ( 'munokolive' === $handle ) {
@@ -641,3 +639,167 @@ require get_template_directory() . '/inc/music-board.php';
 require get_template_directory() . '/inc/music-forum.php';
 require get_template_directory() . '/inc/chat.php';
 require get_template_directory() . '/inc/demo-content.php';
+
+
+/* -------------------------------------------------------------------------
+ * Elementor : pages, en-tête et pied de page éditables visuellement.
+ * ---------------------------------------------------------------------- */
+function mk_primary_menu_shortcode( $atts ) {
+	$atts = shortcode_atts(
+		array( 'label' => __( 'Menu principal', 'munokolive' ) ),
+		$atts,
+		'mk_primary_menu'
+	);
+	ob_start();
+	?>
+	<nav class="primary-nav" aria-label="<?php echo esc_attr( $atts['label'] ); ?>">
+		<?php
+		if ( has_nav_menu( 'primary' ) ) {
+			wp_nav_menu(
+				array(
+					'theme_location' => 'primary',
+					'container'      => false,
+					'depth'          => 3,
+					'fallback_cb'    => false,
+				)
+			);
+		} else {
+			?>
+			<ul>
+				<li><a href="<?php echo esc_url( home_url( '/' ) ); ?>"><?php esc_html_e( 'Accueil', 'munokolive' ); ?></a></li>
+				<li><a href="<?php echo esc_url( mk_page_url( 'qui-sommes-nous' ) ); ?>"><?php esc_html_e( 'À propos', 'munokolive' ); ?></a></li>
+				<li><a href="<?php echo esc_url( mk_page_url( 'notre-vision' ) ); ?>"><?php esc_html_e( 'Notre vision', 'munokolive' ); ?></a></li>
+				<li><a href="<?php echo esc_url( mk_page_url( 'nos-services' ) ); ?>"><?php esc_html_e( 'Nos services', 'munokolive' ); ?></a></li>
+				<li><a href="<?php echo esc_url( mk_page_url( 'actualites' ) ); ?>"><?php esc_html_e( 'Actualités', 'munokolive' ); ?></a></li>
+			</ul>
+			<?php
+		}
+		?>
+	</nav>
+	<?php
+	return ob_get_clean();
+}
+add_shortcode( 'mk_primary_menu', 'mk_primary_menu_shortcode' );
+
+function mk_lang_switcher_shortcode() {
+	ob_start();
+	mk_lang_switcher();
+	return ob_get_clean();
+}
+add_shortcode( 'mk_lang_switcher', 'mk_lang_switcher_shortcode' );
+
+function mk_social_links_shortcode() {
+	return mk_social_links();
+}
+add_shortcode( 'mk_social_links', 'mk_social_links_shortcode' );
+
+function mk_year_shortcode() {
+	return esc_html( gmdate( 'Y' ) );
+}
+add_shortcode( 'mk_year', 'mk_year_shortcode' );
+
+function mk_posts_grid_shortcode() {
+	$paged = max( 1, (int) get_query_var( 'paged' ), (int) get_query_var( 'page' ) );
+	$q     = new WP_Query(
+		array(
+			'post_type'           => 'post',
+			'posts_per_page'      => 9,
+			'paged'               => $paged,
+			'ignore_sticky_posts' => true,
+		)
+	);
+	ob_start();
+	?>
+	<div class="filters">
+		<a href="<?php echo esc_url( get_permalink() ); ?>" class="<?php echo 1 === $paged ? 'active' : ''; ?>"><?php esc_html_e( 'Tout', 'munokolive' ); ?></a>
+		<?php
+		$categories = get_categories( array( 'hide_empty' => true ) );
+		foreach ( $categories as $category ) {
+			printf(
+				'<a href="%s">%s</a>',
+				esc_url( get_category_link( $category->term_id ) ),
+				esc_html( $category->name )
+			);
+		}
+		?>
+	</div>
+	<?php
+	if ( $q->have_posts() ) {
+		echo '<div class="post-grid">';
+		while ( $q->have_posts() ) {
+			$q->the_post();
+			get_template_part( 'template-parts/card' );
+		}
+		echo '</div>';
+		if ( $q->max_num_pages > 1 ) {
+			echo '<div class="pagination">';
+			echo wp_kses_post(
+				paginate_links(
+					array(
+						'base'      => trailingslashit( get_permalink() ) . 'page/%#%/',
+						'format'    => '',
+						'current'   => $paged,
+						'total'     => $q->max_num_pages,
+						'prev_text' => '←',
+						'next_text' => '→',
+					)
+				)
+			);
+			echo '</div>';
+		}
+		wp_reset_postdata();
+	} else {
+		echo '<div class="card center" style="padding:3rem"><h3>' . esc_html__( 'Aucun article pour le moment', 'munokolive' ) . '</h3><p>' . esc_html__( 'Revenez bientôt : de nouveaux articles arrivent.', 'munokolive' ) . '</p></div>';
+	}
+	return ob_get_clean();
+}
+add_shortcode( 'mk_posts_grid', 'mk_posts_grid_shortcode' );
+
+function mk_render_elementor_template( $slug ) {
+	if ( ! defined( 'ELEMENTOR_VERSION' ) ) {
+		return '';
+	}
+	$template_id = (int) get_option( 'mk_el_tpl_' . $slug );
+	if ( ! $template_id || 'publish' !== get_post_status( $template_id ) ) {
+		return '';
+	}
+	$html = \Elementor\Plugin::$instance->frontend->get_builder_content_for_display( $template_id, true );
+	if ( ! is_string( $html ) || '' === trim( $html ) ) {
+		return '';
+	}
+	if ( mk_is_en() && function_exists( 'mk_translate_text' ) ) {
+		$html = mk_translate_text( $html );
+	}
+	return $html;
+}
+
+function mk_elementor_admin_menu() {
+	add_submenu_page(
+		'themes.php',
+		__( 'En-tête et pied de page (Elementor)', 'munokolive' ),
+		__( 'En-tête & pied (Elementor)', 'munokolive' ),
+		'edit_theme_options',
+		'mk-elementor-templates',
+		'mk_elementor_admin_page'
+	);
+}
+add_action( 'admin_menu', 'mk_elementor_admin_menu' );
+
+function mk_elementor_admin_page() {
+	$items = array(
+		'header' => array( __( 'En-tête du site', 'munokolive' ), __( 'Modifier l’en-tête avec Elementor', 'munokolive' ) ),
+		'footer' => array( __( 'Pied de page', 'munokolive' ), __( 'Modifier le pied de page avec Elementor', 'munokolive' ) ),
+	);
+	echo '<div class="wrap"><h1>' . esc_html__( 'En-tête et pied de page (Elementor)', 'munokolive' ) . '</h1>';
+	echo '<p>' . esc_html__( 'Cliquez sur un bouton pour ouvrir le modèle dans Elementor. Les modifications s’appliquent à toutes les pages.', 'munokolive' ) . '</p>';
+	foreach ( $items as $slug => $labels ) {
+		$id = (int) get_option( 'mk_el_tpl_' . $slug );
+		if ( $id && get_post( $id ) ) {
+			$url = admin_url( 'post.php?post=' . $id . '&action=elementor' );
+			echo '<h2>' . esc_html( $labels[0] ) . '</h2>';
+			echo '<p><a class="button button-primary button-hero" href="' . esc_url( $url ) . '">' . esc_html( $labels[1] ) . '</a></p>';
+			echo '<p><a href="' . esc_url( get_edit_post_link( $id ) ) . '">' . esc_html__( 'Ouvrir la fiche du modèle', 'munokolive' ) . '</a></p>';
+		}
+	}
+	echo '<hr><p>' . esc_html__( 'Chaque page du site s’ouvre aussi avec « Modifier avec Elementor » depuis Pages.', 'munokolive' ) . '</p></div>';
+}

@@ -44,6 +44,10 @@ if ( has_nav_menu( 'primary' ) ) {
 <div class="mk-progress" aria-hidden="true"></div>
 <a class="skip-link screen-reader-text" href="#content"><?php esc_html_e( 'Aller au contenu', 'munokolive' ); ?></a>
 
+<?php $mk_header_html = mk_render_elementor_template( 'header' ); ?>
+<?php if ( $mk_header_html ) : ?>
+	<?php echo $mk_header_html; // phpcs:ignore WordPress.Security.EscapeOutput ?>
+<?php else : ?>
 <div class="topbar">
 	<div class="wrap topbar-inner">
 		<div class="topbar-contact">
@@ -115,5 +119,6 @@ if ( has_nav_menu( 'primary' ) ) {
 		<a class="btn btn--ghost" href="<?php echo esc_url( mk_whatsapp_url() ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'Écrire sur WhatsApp', 'munokolive' ); ?></a>
 	<?php endif; ?>
 </div>
+<?php endif; ?>
 
 <main id="content">

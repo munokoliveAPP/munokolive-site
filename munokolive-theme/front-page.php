@@ -4,14 +4,25 @@
  */
 get_header();
 
+$mk_front_id = get_queried_object_id();
+if ( $mk_front_id && 'builder' === get_post_meta( $mk_front_id, '_elementor_edit_mode', true ) ) {
+	while ( have_posts() ) :
+		the_post();
+		the_content();
+	endwhile;
+	get_footer();
+	return;
+}
+
 $hero_img = mk_hero_image();
+$hero_default = ( $hero_img === get_template_directory_uri() . '/assets/img/hero.webp' );
 $btn1     = mk_option( 'hero_btn1_url' ) ? mk_option( 'hero_btn1_url' ) : mk_page_url( 'devenir-membre' );
 $btn2     = mk_option( 'hero_btn2_url' ) ? mk_option( 'hero_btn2_url' ) : mk_page_url( 'notre-vision' );
 ?>
 
 <section class="hero">
 	<div class="hero-media" aria-hidden="true">
-		<img src="<?php echo esc_url( $hero_img ); ?>" alt="">
+		<img src="<?php echo esc_url( $hero_img ); ?>" alt=""<?php if ( $hero_default ) : ?> width="1184" height="880"<?php endif; ?> fetchpriority="high" decoding="async">
 	</div>
 	<div class="wrap">
 		<div class="hero-inner">
@@ -85,8 +96,12 @@ $btn2     = mk_option( 'hero_btn2_url' ) ? mk_option( 'hero_btn2_url' ) : mk_pag
 				<a class="btn btn--navy" href="<?php echo esc_url( mk_page_url( 'qui-sommes-nous' ) ); ?>"><?php esc_html_e( 'En savoir plus sur nous', 'munokolive' ); ?></a>
 			</div>
 		</div>
+		<?php
+		$about_img     = mk_img( 'about_image', 'team.webp' );
+		$about_default = ( $about_img === get_template_directory_uri() . '/assets/img/team.webp' );
+		?>
 		<figure class="about-figure" data-reveal data-delay="120" style="margin:0">
-			<img src="<?php echo esc_url( mk_img( 'about_image', 'team.webp' ) ); ?>" alt="<?php esc_attr_e( 'Les talents et les entrepreneurs de Munokolive', 'munokolive' ); ?>" loading="lazy">
+			<img src="<?php echo esc_url( $about_img ); ?>" alt="<?php esc_attr_e( 'Les talents et les entrepreneurs de Munokolive', 'munokolive' ); ?>" loading="lazy" decoding="async"<?php if ( $about_default ) : ?> width="1400" height="933" srcset="<?php echo esc_url( get_template_directory_uri() . '/assets/img/team-350.webp' ); ?> 350w, <?php echo esc_url( get_template_directory_uri() . '/assets/img/team-700.webp' ); ?> 700w, <?php echo esc_url( get_template_directory_uri() . '/assets/img/team.webp' ); ?> 1400w" sizes="(max-width: 900px) 92vw, 520px"<?php endif; ?>>
 			<div class="badge">
 				<span class="dot"><?php echo mk_icon( 'check', 18 ); // phpcs:ignore ?></span>
 				<div>
@@ -144,6 +159,8 @@ $btn2     = mk_option( 'hero_btn2_url' ) ? mk_option( 'hero_btn2_url' ) : mk_pag
 					'img'    => 'music.webp',
 					'key'    => 'pole_music_image',
 					'class'  => 'pole-card--violet',
+					'w'      => 1184,
+					'h'      => 880,
 				),
 				array(
 					'slug'   => 'munokolive-media',
@@ -153,6 +170,8 @@ $btn2     = mk_option( 'hero_btn2_url' ) ? mk_option( 'hero_btn2_url' ) : mk_pag
 					'img'    => 'media.webp',
 					'key'    => 'pole_media_image',
 					'class'  => 'pole-card--sky',
+					'w'      => 1184,
+					'h'      => 880,
 				),
 				array(
 					'slug'   => 'munokolive-food',
@@ -162,16 +181,23 @@ $btn2     = mk_option( 'hero_btn2_url' ) ? mk_option( 'hero_btn2_url' ) : mk_pag
 					'img'    => 'food.webp',
 					'key'    => 'pole_food_image',
 					'class'  => 'pole-card--orange',
+					'w'      => 1400,
+					'h'      => 934,
 				),
 			);
 			foreach ( $poles as $index => $pole ) :
 				$page = mk_page( $pole['slug'] );
 				$url  = $page ? get_permalink( $page ) : '#';
-				$img  = $page && has_post_thumbnail( $page ) ? get_the_post_thumbnail_url( $page, 'mk-card' ) : mk_img( $pole['key'], $pole['img'] );
+				$thumb_id = $page ? get_post_thumbnail_id( $page ) : 0;
+				$img      = $thumb_id ? wp_get_attachment_image_url( $thumb_id, 'mk-card' ) : mk_img( $pole['key'], $pole['img'] );
+				$img_attr = $thumb_id ? wp_get_attachment_image_src( $thumb_id, 'mk-card' ) : false;
+				$img_srcset = $thumb_id ? wp_get_attachment_image_srcset( $thumb_id, 'mk-card' ) : '';
+				$img_w    = $img_attr ? (int) $img_attr[1] : (int) $pole['w'];
+				$img_h    = $img_attr ? (int) $img_attr[2] : (int) $pole['h'];
 				?>
 				<a class="pole-card <?php echo esc_attr( $pole['class'] ); ?>" href="<?php echo esc_url( $url ); ?>" data-reveal data-delay="<?php echo esc_attr( $index * 100 ); ?>">
 					<span class="pole-card-accent"></span>
-					<img src="<?php echo esc_url( $img ); ?>" alt="" loading="lazy">
+					<img src="<?php echo esc_url( $img ); ?>" alt="" width="<?php echo esc_attr( $img_w ); ?>" height="<?php echo esc_attr( $img_h ); ?>" loading="lazy" decoding="async"<?php if ( $img_srcset ) : ?> srcset="<?php echo esc_attr( $img_srcset ); ?>" sizes="(max-width: 900px) 92vw, 420px"<?php endif; ?>>
 					<div class="pole-card-body">
 						<span class="pole-tag"><?php echo esc_html( $pole['tag'] ); ?></span>
 						<h3><?php echo esc_html( $pole['title'] ); ?></h3>
@@ -188,7 +214,7 @@ $btn2     = mk_option( 'hero_btn2_url' ) ? mk_option( 'hero_btn2_url' ) : mk_pag
 <section class="section">
 	<div class="wrap split">
 		<figure class="about-figure about-figure--wide" data-reveal style="margin:0">
-			<img src="<?php echo esc_url( get_template_directory_uri() . '/assets/img/food.webp' ); ?>" alt="<?php esc_attr_e( 'Savoir-faire et excellence', 'munokolive' ); ?>" loading="lazy">
+			<img src="<?php echo esc_url( get_template_directory_uri() . '/assets/img/food.webp' ); ?>" alt="<?php esc_attr_e( 'Savoir-faire et excellence', 'munokolive' ); ?>" width="1400" height="934" loading="lazy" decoding="async" srcset="<?php echo esc_url( get_template_directory_uri() . '/assets/img/food-350.webp' ); ?> 350w, <?php echo esc_url( get_template_directory_uri() . '/assets/img/food-700.webp' ); ?> 700w, <?php echo esc_url( get_template_directory_uri() . '/assets/img/food.webp' ); ?> 1400w" sizes="(max-width: 900px) 92vw, 520px">
 		</figure>
 		<div data-reveal data-delay="100">
 			<span class="eyebrow"><?php esc_html_e( 'Notre principe', 'munokolive' ); ?></span>

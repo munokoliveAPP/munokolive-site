@@ -5,6 +5,10 @@
 ?>
 </main>
 
+<?php $mk_footer_html = mk_render_elementor_template( 'footer' ); ?>
+<?php if ( $mk_footer_html ) : ?>
+	<?php echo $mk_footer_html; // phpcs:ignore WordPress.Security.EscapeOutput ?>
+<?php else : ?>
 <footer class="site-footer">
 	<div class="wrap">
 		<div class="footer-main">
@@ -106,6 +110,7 @@
 		</div>
 	</div>
 </footer>
+<?php endif; ?>
 
 <?php if ( mk_whatsapp_url() && is_page( 'contact' ) ) : ?>
 	<a class="wa-float" href="<?php echo esc_url( mk_whatsapp_url() ); ?>" target="_blank" rel="noopener" aria-label="<?php esc_attr_e( 'Écrire sur WhatsApp', 'munokolive' ); ?>">
