@@ -45,7 +45,7 @@ if ( has_nav_menu( 'primary' ) ) {
 <a class="skip-link screen-reader-text" href="#content"><?php esc_html_e( 'Aller au contenu', 'munokolive' ); ?></a>
 
 <div class="topbar">
-	<div class="wrap">
+	<div class="wrap topbar-inner">
 		<div class="topbar-contact">
 			<?php if ( mk_option( 'topbar_phone' ) ) : ?>
 				<a href="<?php echo esc_url( mk_phone_href() ); ?>">
@@ -67,11 +67,7 @@ if ( has_nav_menu( 'primary' ) ) {
 			<?php endif; ?>
 			<span class="topbar-text"><?php echo esc_html( mk_option( 'topbar_text' ) ); ?></span>
 		</div>
-		<div class="topbar-right">
-			<div class="topbar-actions">
-				<a class="topbar-btn topbar-btn--chat" href="<?php echo esc_url( mk_page_url( 'tchat' ) ); ?>"><span class="btn-chat-dot"></span>💬 Tchat</a>
-				<a class="topbar-btn topbar-btn--gold" href="<?php echo esc_url( mk_page_url( 'contact' ) ); ?>"><?php echo esc_html( mk_option( 'header_cta_label' ) ); ?></a>
-			</div>
+		<div class="topbar-contact topbar-meta">
 			<div class="topbar-socials"><?php echo mk_social_links(); // phpcs:ignore ?></div>
 			<?php mk_lang_switcher(); ?>
 		</div>

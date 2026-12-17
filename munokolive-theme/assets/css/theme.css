@@ -1053,14 +1053,13 @@ html{scroll-padding-top:100px}
 html,body{overflow-x:clip}
 .header-inner{min-width:0;max-width:100%}
 .primary-nav{min-width:0}
-.topbar-right{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;min-width:0;margin-left:auto}
-.topbar-actions{display:flex;align-items:center;gap:.5rem;flex-shrink:0}
-.topbar-btn{display:inline-flex;align-items:center;gap:.4rem;padding:.28rem .8rem;border-radius:999px;font-size:.72rem;font-weight:700;letter-spacing:.02em;line-height:1.5;white-space:nowrap;transition:transform .2s,box-shadow .2s}
-.topbar-btn--chat{background:linear-gradient(135deg,#0A1E82,#1e3a8a);color:#fff!important;box-shadow:0 6px 16px -8px rgba(10,30,130,.9)}
-.topbar-btn--gold{background:linear-gradient(120deg,#FFD400,#FFB800);color:#0A1330!important;box-shadow:0 6px 16px -8px rgba(255,200,0,.9)}
-.topbar-btn:hover{transform:translateY(-1px)}
-.topbar-btn .btn-chat-dot{width:7px;height:7px;box-shadow:0 0 0 2px rgba(34,197,94,.3)}
+/* Barre du haut : une seule ligne fine, tout centré */
+.topbar{padding:.12rem 0;font-size:.7rem;line-height:1.4}
+.topbar .wrap.topbar-inner{display:flex;align-items:center;justify-content:center;gap:.25rem 1.3rem;min-height:26px;flex-wrap:wrap}
+.topbar .topbar-contact{gap:1.1rem;justify-content:center}
+.topbar svg{width:12px;height:12px}
+.topbar-socials{gap:.3rem}
+.topbar-socials a{width:22px;height:22px}
 @media (max-width:1080px){
-  .topbar-actions{display:none}
   .nav-drawer .btn + .btn{margin-top:.7rem}
 }
