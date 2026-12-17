@@ -15,17 +15,19 @@
     var st = document.createElement('style');
     st.id = 'mk-widget-style';
     st.textContent = [
-      '.mk-float-widget{position:fixed;bottom:22px;right:22px;z-index:9998;display:flex;align-items:center;gap:.6rem;font-family:inherit}',
-      '.mk-float-avatar{position:relative;display:block;width:64px;height:64px;border-radius:50%;border:3px solid #FFD400;box-shadow:0 0 0 6px rgba(255,212,0,.18),0 10px 30px rgba(10,30,130,.4);cursor:pointer;transition:transform .3s,box-shadow .3s;background:linear-gradient(135deg,#0A1E82,#FF5A00);padding:3px;text-decoration:none}',
-      '.mk-float-avatar:hover{transform:scale(1.08) translateY(-3px);box-shadow:0 0 0 10px rgba(255,212,0,.25),0 14px 40px rgba(10,30,130,.5)}',
+      '.mk-float-widget{position:fixed;bottom:22px;right:22px;z-index:1000000;display:flex;align-items:center;gap:.6rem;font-family:inherit}',
+      '.mk-float-avatar{position:relative;display:block;width:64px;height:64px;border-radius:50%;border:3px solid #FFD400;box-shadow:0 0 0 6px rgba(255,212,0,.18),0 10px 30px rgba(10,30,130,.4);cursor:grab;touch-action:none;transition:box-shadow .3s;background:linear-gradient(135deg,#0A1E82,#FF5A00);padding:3px;text-decoration:none}',
+      '.mk-float-widget.is-dragging .mk-float-avatar{cursor:grabbing}',
+      '.mk-float-widget.is-dragging .mk-float-waves i{animation-play-state:paused}',
+      '.mk-float-avatar:hover{box-shadow:0 0 0 10px rgba(255,212,0,.25),0 14px 40px rgba(10,30,130,.5)}',
       '.mk-float-avatar img{position:relative;z-index:2;width:100%;height:100%;border-radius:50%;object-fit:cover;border:2px solid #fff;display:block}',
       /* Ondes SOS qui défilent autour de l’avatar */
       '.mk-float-waves{position:absolute;inset:-3px;border-radius:50%;pointer-events:none;z-index:1}',
       '.mk-float-waves i{position:absolute;inset:0;border-radius:50%;border:3px solid #FF5A00;opacity:0;animation:mkFloatWave 2.8s ease-out infinite}',
       '.mk-float-waves i:nth-child(2){border-color:#FFD400;animation-delay:.9s}',
       '.mk-float-waves i:nth-child(3){border-color:#F50505;animation-delay:1.8s}',
-      '@keyframes mkFloatWave{0%{transform:scale(1);opacity:.85}70%{transform:scale(1.75);opacity:.15}100%{transform:scale(2);opacity:0}}',
-      '.mk-float-widget.has-unread .mk-float-waves i{animation-duration:1.6s;border-width:4px}',
+      '@keyframes mkFloatWave{0%{transform:scale(1);opacity:.8}70%{transform:scale(1.22);opacity:.15}100%{transform:scale(1.3);opacity:0}}',
+      '.mk-float-widget.has-unread .mk-float-waves i{animation-duration:1.6s;border-width:3px}',
       '@keyframes mkFloatSpin{to{transform:rotate(360deg)}}',
       '.mk-float-badge{position:absolute;top:-6px;right:-6px;z-index:4;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:linear-gradient(135deg,#FF5A00,#F50505);color:#fff;font-size:.74rem;font-weight:800;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.35);border:2px solid #fff;animation:mkBadgePop 1.8s ease-in-out infinite}',
       '@keyframes mkBadgePop{0%,100%{transform:scale(1)}50%{transform:scale(1.14)}}',
@@ -42,7 +44,74 @@
     wrap.className = 'mk-float-widget';
     wrap.id = 'mk-float-widget';
     document.body.appendChild(wrap);
+    makeDraggable(wrap);
     return wrap;
+  }
+
+  function makeDraggable(wrap) {
+    var STORE_KEY = 'mk_widget_pos';
+    var drag = null;
+    var justDragged = false;
+
+    function clamp(x, y) {
+      var w = wrap.offsetWidth || 70;
+      var h = wrap.offsetHeight || 80;
+      var maxX = Math.max(0, window.innerWidth - w - 4);
+      var maxY = Math.max(0, window.innerHeight - h - 4);
+      return { x: Math.min(Math.max(4, x), maxX), y: Math.min(Math.max(4, y), maxY) };
+    }
+    function place(x, y) {
+      var p = clamp(x, y);
+      wrap.style.left = p.x + 'px';
+      wrap.style.top = p.y + 'px';
+      wrap.style.right = 'auto';
+      wrap.style.bottom = 'auto';
+      return p;
+    }
+    try {
+      var saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
+      if (saved && typeof saved.x === 'number' && typeof saved.y === 'number') {
+        var p = place(saved.x, saved.y);
+        saved.x = p.x; saved.y = p.y;
+      }
+    } catch (e) {}
+    window.addEventListener('resize', function () {
+      if (wrap.style.left && wrap.style.left !== 'auto') {
+        place(parseFloat(wrap.style.left) || 0, parseFloat(wrap.style.top) || 0);
+      }
+    });
+
+    wrap.addEventListener('pointerdown', function (e) {
+      if (e.button != null && e.button !== 0) return;
+      var r = wrap.getBoundingClientRect();
+      drag = { id: e.pointerId, startX: e.clientX, startY: e.clientY, offX: e.clientX - r.left, offY: e.clientY - r.top, moved: false };
+      justDragged = false;
+      if (wrap.setPointerCapture) { try { wrap.setPointerCapture(e.pointerId); } catch (err) {} }
+    });
+    wrap.addEventListener('pointermove', function (e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      var dx = e.clientX - drag.startX, dy = e.clientY - drag.startY;
+      if (!drag.moved && Math.abs(dx) + Math.abs(dy) < 6) return;
+      if (!drag.moved) { drag.moved = true; wrap.classList.add('is-dragging'); }
+      place(e.clientX - drag.offX, e.clientY - drag.offY);
+      e.preventDefault();
+    });
+    function endDrag(e) {
+      if (!drag || (e && e.pointerId !== drag.id)) return;
+      var moved = drag.moved;
+      drag = null;
+      wrap.classList.remove('is-dragging');
+      if (moved) {
+        justDragged = true;
+        try { localStorage.setItem(STORE_KEY, JSON.stringify({ x: parseFloat(wrap.style.left) || 0, y: parseFloat(wrap.style.top) || 0 })); } catch (err) {}
+        setTimeout(function () { justDragged = false; }, 80);
+      }
+    }
+    wrap.addEventListener('pointerup', endDrag);
+    wrap.addEventListener('pointercancel', endDrag);
+    wrap.addEventListener('click', function (e) {
+      if (justDragged) { e.preventDefault(); e.stopPropagation(); }
+    }, true);
   }
 
   function removeWidget(wrap) { if (wrap && wrap.parentNode) wrap.parentNode.removeChild(wrap); }
