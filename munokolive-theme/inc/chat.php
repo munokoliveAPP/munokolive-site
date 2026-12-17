@@ -62,7 +62,8 @@ function mk_widget_enqueue() {
 	wp_localize_script( 'munokolive-chat-widget-loader', 'mkWidgetConfig', array(
 		'url'            => MK_SUPABASE_URL,
 		'key'            => MK_SUPABASE_KEY,
-		'avatarFallback'  => get_template_directory_uri() . '/assets/img/avatar-default.svg',
+		'avatarFallback' => get_template_directory_uri() . '/assets/img/avatar-default.svg',
+		'lang'           => mk_lang(),
 		'projectRef'     => $project_ref,
 		'supabaseScript' => 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js?ver=2',
 		'widgetScript'   => add_query_arg( 'ver', MK_VERSION, get_template_directory_uri() . '/assets/js/chat-widget.js' ),

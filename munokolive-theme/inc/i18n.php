@@ -361,6 +361,19 @@ function mk_split_translate_chunks( $text, $max = 4000 ) {
 	return $parts;
 }
 
+function mk_translate_fix_text( $text ) {
+	if ( ! is_string( $text ) || '' === $text ) {
+		return $text;
+	}
+	return strtr(
+		$text,
+		array(
+			'Tchat en ligne avec la communauté' => 'Online chat with the community',
+			'Tchat en ligne'                    => 'Online chat',
+		)
+	);
+}
+
 function mk_translate_text( $text ) {
 	if ( ! mk_is_en() || ! is_string( $text ) || '' === trim( $text ) ) {
 		return $text;
@@ -368,7 +381,7 @@ function mk_translate_text( $text ) {
 	$key    = 'mk_tr_' . md5( $text );
 	$cached = get_transient( $key );
 	if ( false !== $cached ) {
-		return $cached;
+		return mk_translate_fix_text( $cached );
 	}
 	$result = $text;
 	$parts = mk_split_translate_chunks( $text, 4000 );
@@ -383,6 +396,7 @@ function mk_translate_text( $text ) {
 	if ( '' !== $out ) {
 		$result = $out;
 	}
+	$result = mk_translate_fix_text( $result );
 	set_transient( $key, $result, 30 * DAY_IN_SECONDS );
 	return $result;
 }

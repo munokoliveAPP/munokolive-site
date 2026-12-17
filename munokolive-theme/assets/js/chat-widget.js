@@ -8,7 +8,21 @@
   var SUPABASE_URL = cfg.url || 'https://gzqhpvhvnfkxmuwsprat.supabase.co';
   var SUPABASE_KEY = cfg.key || 'sb_publishable_m67BSNNolH7jWxBsjFQXDA_SbW0rVLz';
   var FALLBACK_AVATAR = cfg.avatarFallback || '';
-  var TCHAT_URL = '/tchat/';
+  var IS_EN = String(cfg.lang || document.documentElement.lang || '').toLowerCase().indexOf('en') === 0;
+  var TCHAT_URL = IS_EN ? '/tchat/?lang=en' : '/tchat/';
+  var LBL = IS_EN ? {
+    unreadTitle: function (n) { return n + ' new message' + (n > 1 ? 's' : '') + ' — Open chat'; },
+    title: function (online) { return 'Members chat' + (online ? ' — Online' : ''); },
+    online: 'Online',
+    badge: function (n) { return n + ' new messages'; },
+    label: 'Chat'
+  } : {
+    unreadTitle: function (n) { return n + ' message' + (n > 1 ? 's' : '') + ' reçu' + (n > 1 ? 's' : '') + ' — Entrer dans le tchat'; },
+    title: function (online) { return 'Tchat membres' + (online ? ' — En ligne' : ''); },
+    online: 'En ligne',
+    badge: function (n) { return n + ' messages reçus'; },
+    label: 'Tchat'
+  };
 
   function injectStyles() {
     if (document.getElementById('mk-widget-style')) return;
@@ -162,9 +176,7 @@
     var avatar = (profile && profile.avatar_url) ? profile.avatar_url : FALLBACK_AVATAR;
     var n = Number(unreadCount || 0);
     wrap.className = 'mk-float-widget' + (n > 0 ? ' has-unread' : '');
-    var title = n > 0
-      ? n + ' message' + (n > 1 ? 's' : '') + ' reçu' + (n > 1 ? 's' : '') + ' — Entrer dans le tchat'
-      : 'Tchat membres' + (online ? ' — En ligne' : '');
+    var title = n > 0 ? LBL.unreadTitle(n) : LBL.title(online);
     wrap.innerHTML = '';
     var a = document.createElement('a');
     a.className = 'mk-float-avatar';
@@ -174,9 +186,9 @@
     a.innerHTML =
       '<span class="mk-float-waves" aria-hidden="true"><i></i><i></i><i></i></span>' +
       '<img src="' + avatar + '" alt="">' +
-      '<span class="mk-float-online" title="En ligne" aria-label="En ligne"></span>' +
-      (n > 0 ? '<span class="mk-float-badge" aria-label="' + n + ' messages reçus">' + (n > 99 ? '99+' : n) + '</span>' : '') +
-      '<span class="mk-float-label">Tchat</span>';
+      '<span class="mk-float-online" title="' + LBL.online + '" aria-label="' + LBL.online + '"></span>' +
+      (n > 0 ? '<span class="mk-float-badge" aria-label="' + LBL.badge(n) + '">' + (n > 99 ? '99+' : n) + '</span>' : '') +
+      '<span class="mk-float-label">' + LBL.label + '</span>';
     wrap.appendChild(a);
   }
 
