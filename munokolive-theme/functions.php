@@ -755,6 +755,43 @@ function mk_posts_grid_shortcode() {
 }
 add_shortcode( 'mk_posts_grid', 'mk_posts_grid_shortcode' );
 
+function mk_home_news_shortcode() {
+	$latest = new WP_Query(
+		array(
+			'post_type'           => 'post',
+			'posts_per_page'      => 3,
+			'ignore_sticky_posts' => true,
+		)
+	);
+	ob_start();
+	if ( $latest->have_posts() ) :
+		?>
+		<section class="section section--cream">
+			<div class="wrap">
+				<div class="section-head" style="display:flex;justify-content:space-between;align-items:flex-end;gap:1.5rem;max-width:none;flex-wrap:wrap">
+					<div>
+						<span class="eyebrow"><?php esc_html_e( 'Actualités', 'munokolive' ); ?></span>
+						<h2 style="margin-bottom:0"><?php esc_html_e( 'La vie de la famille', 'munokolive' ); ?></h2>
+					</div>
+					<a class="btn btn--outline btn--sm" href="<?php echo esc_url( mk_page_url( 'actualites' ) ); ?>"><?php esc_html_e( 'Tous les articles', 'munokolive' ); ?></a>
+				</div>
+				<div class="post-grid">
+					<?php
+					while ( $latest->have_posts() ) :
+						$latest->the_post();
+						get_template_part( 'template-parts/card' );
+					endwhile;
+					wp_reset_postdata();
+					?>
+				</div>
+			</div>
+		</section>
+		<?php
+	endif;
+	return ob_get_clean();
+}
+add_shortcode( 'mk_home_news', 'mk_home_news_shortcode' );
+
 function mk_render_elementor_template( $slug ) {
 	if ( ! defined( 'ELEMENTOR_VERSION' ) ) {
 		return '';
