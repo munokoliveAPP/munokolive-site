@@ -22,12 +22,6 @@ function mk_lang() {
 		$lang = $_GET['lang'];
 	} elseif ( isset( $_COOKIE['mk_lang'] ) && in_array( $_COOKIE['mk_lang'], array( 'fr', 'en' ), true ) ) {
 		$lang = $_COOKIE['mk_lang'];
-	} elseif ( isset( $_SERVER['HTTP_ACCEPT_LANGUAGE'] ) ) {
-		$accept = strtolower( (string) $_SERVER['HTTP_ACCEPT_LANGUAGE'] );
-		$first  = trim( explode( ',', $accept )[0] );
-		if ( '' !== $first && 0 !== strpos( $first, 'fr' ) ) {
-			$lang = 'en';
-		}
 	}
 	return $lang;
 }
@@ -290,6 +284,26 @@ function mk_i18n_dictionary() {
 		'Chaque espace est réservé aux musiciens instrumentistes. Une seule image au choix peut accompagner votre message. Les messages et les commentaires sont validés par un administrateur avant publication.' => 'Each space is for instrumental musicians. One image of your choice can accompany your message. Messages and comments are approved by an administrator before publication.',
 		'Merci ! Votre message a bien été envoyé. Il sera publié après validation par un administrateur.' => 'Thank you! Your message has been sent. It will be published after an administrator approves it.',
 		'Merci ! Votre commentaire a bien été envoyé. Il sera publié après validation par un administrateur.' => 'Thank you! Your comment has been sent. It will be published after an administrator approves it.',
+		/* Tchat */
+		'Chargement du tchat…' => 'Loading chat…',
+		'Connexion' => 'Sign in',
+		'Inscription' => 'Sign up',
+		'Déconnexion' => 'Sign out',
+		'Envoyer' => 'Send',
+		'est en train d’écrire…' => 'is typing…',
+		'en ligne' => 'online',
+		'Membres' => 'Members',
+		'Rechercher un membre, un métier, une ville…' => 'Search for a member, a job, a city…',
+		'Mon profil' => 'My profile',
+		'Enregistrer' => 'Save',
+		'Connexion en cours…' => 'Connecting…',
+		'Hermes IA n’est pas disponible pour le moment.' => 'Hermes AI is not available right now.',
+		'Session requise pour utiliser Hermes IA.' => 'Sign in to use Hermes AI.',
+		'Session expirée. Reconnectez-vous.' => 'Session expired. Sign in again.',
+		'Session invalide.' => 'Invalid session.',
+		'Requête invalide.' => 'Invalid request.',
+		'Merci de poser une question un peu plus précise.' => 'Please ask a more specific question.',
+		'Hermes IA n’a pas renvoyé de réponse valide.' => 'Hermes AI returned no valid answer.',
 	);
 	return $dict;
 }
@@ -432,6 +446,23 @@ function mk_hreflang_links() {
 	echo '<link rel="alternate" hreflang="x-default" href="' . esc_url( $base ) . '">' . "\n";
 }
 add_action( 'wp_head', 'mk_hreflang_links', 3 );
+
+/* La version anglaise doit s'auto-canonicaliser pour être indexable. */
+function mk_filter_yoast_canonical_en( $canonical ) {
+	if ( mk_is_en() && is_string( $canonical ) && '' !== $canonical ) {
+		return add_query_arg( 'lang', 'en', remove_query_arg( 'lang', $canonical ) );
+	}
+	return $canonical;
+}
+add_filter( 'wpseo_canonical', 'mk_filter_yoast_canonical_en', 20 );
+
+function mk_filter_yoast_opengraph_url_en( $url ) {
+	if ( mk_is_en() && is_string( $url ) && '' !== $url ) {
+		return add_query_arg( 'lang', 'en', remove_query_arg( 'lang', $url ) );
+	}
+	return $url;
+}
+add_filter( 'wpseo_opengraph_url', 'mk_filter_yoast_opengraph_url_en', 20 );
 
 /* Sélecteur de langue (en-tête) */
 function mk_lang_switcher() {

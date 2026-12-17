@@ -10,19 +10,263 @@
   var AI_ENABLED = !!cfg.aiEnabled && !!AI_URL;
   var S = (cfg.strings || {});
 
+  // ---------- Langue (FR / EN) : tout le tchat suit la langue de la page ----------
+  var MK_LANG = (cfg.lang || document.documentElement.lang || 'fr').toLowerCase();
+  var IS_EN = MK_LANG.indexOf('en') === 0;
+
+  var MK_EN_PAIRS = [
+    ['Supabase SDK non chargé.', 'Supabase SDK not loaded.'],
+    ['Chargement du tchat…', 'Loading chat…'],
+    ['Connexion…', 'Connecting…'],
+    ['Connexion requise pour envoyer une image.', 'Connection required to send an image.'],
+    ['Connexion', 'Sign in'],
+    ['Inscription', 'Sign up'],
+    ['Déconnexion', 'Sign out'],
+    ['Se connecter', 'Sign in'],
+    ['Se déconnecter', 'Sign out'],
+    ['Création…', 'Creating…'],
+    ['Envoi…', 'Sending…'],
+    ['Tchat membres Munokolive', 'Munokolive members chat'],
+    ['Rejoignez la communauté des musiciens, chantres, hommes de Dieu et partenaires.', 'Join the community of musicians, singers, men of God and partners.'],
+    ['Continuer avec Google', 'Continue with Google'],
+    ['ou par e-mail', 'or with email'],
+    ['E-mail (non modifiable)', 'Email (cannot be changed)'],
+    ['E-mail *', 'Email *'],
+    ['E-mail', 'Email'],
+    ['Mot de passe *', 'Password *'],
+    ['Mot de passe', 'Password'],
+    ['Recevoir un lien de connexion par e-mail (1 clic)', 'Get a sign-in link by email (1 click)'],
+    ['Entrez votre e-mail.', 'Enter your email.'],
+    ['Lien envoyé. Ouvrez votre boîte mail et cliquez sur le lien pour vous connecter.', 'Link sent. Open your mailbox and click the link to sign in.'],
+    ['Prénom *', 'First name *'],
+    ['Prénom', 'First name'],
+    ['Nom de l’église', 'Church name'],
+    ['Nom', 'Last name'],
+    ['Catégorie', 'Category'],
+    ['Sexe', 'Gender'],
+    ['Homme', 'Male'],
+    ['Femme', 'Female'],
+    ['Votre église', 'Your church'],
+    ['Métier / profession', 'Job / profession'],
+    ['Photo de profil (optionnel)', 'Profile photo (optional)'],
+    ['Photo de profil', 'Profile photo'],
+    ['Présentation (optionnel)', 'Bio (optional)'],
+    ['Présentation', 'Bio'],
+    ['Commune', 'Municipality'],
+    ['Quartier', 'Neighborhood'],
+    ['Téléphone', 'Phone'],
+    ['Créer mon compte', 'Create my account'],
+    ['Prénom, e-mail et mot de passe sont obligatoires.', 'First name, email and password are required.'],
+    ['Compte créé. En attente de validation par l’administrateur.', 'Account created. Waiting for administrator approval.'],
+    ['Compte en attente de validation', 'Account waiting for approval'],
+    ['Votre inscription a bien été reçue. L’administrateur doit valider votre compte avant que vous puissiez accéder au tchat. Vous recevrez une notification dès que votre accès sera activé.', 'Your registration was received. An administrator must approve your account before you can access the chat. You will get a notification as soon as your access is enabled.'],
+    ['Vérifier le statut', 'Check status'],
+    ['Compte bloqué', 'Account blocked'],
+    ['Votre compte a été bloqué par un modérateur. Contactez l’administrateur pour plus d’informations.', 'Your account was blocked by a moderator. Contact the administrator for more information.'],
+    ['En ligne maintenant', 'Online now'],
+    ['● En ligne uniquement', '● Online only'],
+    ['● En ligne', '● Online'],
+    ['○ Hors ligne', '○ Offline'],
+    ['Vous êtes seul·e en ligne pour l’instant.', 'You are the only one online right now.'],
+    [' en ligne', ' online'],
+    ['Hors ligne', 'Offline'],
+    ['Temps réel actif', 'Live connection active'],
+    ['État du temps réel', 'Live status'],
+    ['Cliquez pour relancer la connexion', 'Click to reconnect'],
+    ['Temps réel', 'Live'],
+    ['Reconnexion…', 'Reconnecting…'],
+    ['Salons', 'Rooms'],
+    ['Personnes', 'People'],
+    ['Messages privés', 'Private messages'],
+    ['Trouvez votre communauté', 'Find your community'],
+    ['Mon profil', 'My profile'],
+    ['Administration', 'Administration'],
+    ['Tchat', 'Chat'],
+    [' est en train d’écrire…', ' is typing…'],
+    ['Écrire un message…', 'Write a message…'],
+    ['Réponse à ', 'Replying to '],
+    ['Répondre', 'Reply'],
+    ['Supprimer', 'Delete'],
+    ['Annuler', 'Cancel'],
+    ['Charger les messages précédents', 'Load older messages'],
+    ['Aucun message. Soyez le premier !', 'No message yet. Be the first!'],
+    ['Cliquez sur un membre pour discuter en privé.', 'Click a member to chat privately.'],
+    ['Surprends-moi', 'Surprise me'],
+    ['Nom, métier, commune, quartier, église…', 'Name, job, municipality, neighborhood, church…'],
+    ['Toutes les communes', 'All municipalities'],
+    ['Toutes les églises', 'All churches'],
+    ['Filtrer par commune', 'Filter by municipality'],
+    ['Filtrer par église', 'Filter by church'],
+    ['Tous', 'All'],
+    ['Même église', 'Same church'],
+    ['Même commune', 'Same municipality'],
+    ['Même quartier', 'Same neighborhood'],
+    ['Votre catégorie', 'Your category'],
+    ['Aucun membre ne correspond à ces critères.', 'No member matches these filters.'],
+    ['Aucun membre ne correspond à cette recherche.', 'No member matches this search.'],
+    ['Aucun membre ne correspond. Essayez une catégorie, une commune, un quartier ou une église.', 'No member matches. Try a category, a municipality, a neighborhood or a church.'],
+    ['Aucun autre membre pour l’instant.', 'No other member yet.'],
+    ['Classés selon votre profil et la présence en ligne.', 'Sorted by your profile and online presence.'],
+    ['D’après votre église, votre commune, votre quartier et votre catégorie.', 'Based on your church, municipality, neighborhood and category.'],
+    ['Suggestions pour vous', 'Suggestions for you'],
+    ['Résultats pour « ', 'Results for “'],
+    [' »', '”'],
+    ['Filtre appliqué à la liste des personnes.', 'Filter applied to the people list.'],
+    ['Écrire', 'Write'],
+    ['Mon église', 'My church'],
+    ['Ma commune', 'My municipality'],
+    ['Ma catégorie', 'My category'],
+    ['Je n’écris jamais dans les salons et je ne lis pas vos messages privés.', 'I never write in rooms and I do not read your private messages.'],
+    ['Complétez votre église et votre commune dans votre profil pour des suggestions plus précises.', 'Complete your church and municipality in your profile for more precise suggestions.'],
+    ['Profil à compléter', 'Profile to complete'],
+    ['Ex. guitariste, Cocody, église Miva…', 'E.g. guitarist, Cocody, Miva church…'],
+    ['Recherche guidée', 'Guided search'],
+    ['Chercher', 'Search'],
+    ['Demander à Hermes IA', 'Ask Hermes AI'],
+    ['Les suggestions sont calculées à partir des profils publics (catégorie, église, commune, quartier, présence en ligne) et affichées uniquement pour vous. Aucune suggestion n’est publiée dans le tchat.', 'Suggestions are computed from public profiles (category, church, municipality, neighborhood, online presence) and shown only to you. No suggestion is published in the chat.'],
+    [' Hermes IA reçoit votre question et les profils publics utiles ; il ne lit pas vos messages privés, ne publie rien dans le tchat et reste limité en questions par jour.', ' Hermes AI receives your question and the useful public profiles; it does not read your private messages, publishes nothing in the chat and is limited in questions per day.'],
+    ['Écrivez d’abord une question dans la barre de recherche.', 'First write a question in the search bar.'],
+    ['Hermes réfléchit…', 'Hermes is thinking…'],
+    ['Connectez-vous pour utiliser Hermes IA.', 'Sign in to use Hermes AI.'],
+    ['Hermes IA est momentanément indisponible. Réessayez dans un instant.', 'Hermes AI is temporarily unavailable. Try again in a moment.'],
+    ['Hermes IA est momentanément indisponible.', 'Hermes AI is temporarily unavailable.'],
+    ['Réponse en cache.', 'Cached answer.'],
+    ['Hermes IA', 'Hermes AI'],
+    ['Votre boussole dans le tchat — suggestions privées, jamais de message envoyé à votre place.', 'Your compass in the chat — private suggestions, never a message sent on your behalf.'],
+    ['Fermer Hermes Guide', 'Close Hermes Guide'],
+    ['Fermer l’image', 'Close image'],
+    ['Image du message', 'Message image'],
+    ['Complétez votre profil (prénom, nom, catégorie) pour participer au tchat.', 'Complete your profile (first name, last name, category) to join the chat.'],
+    ['Retour au tchat', 'Back to chat'],
+    ['Profil enregistré.', 'Profile saved.'],
+    ['Enregistrer', 'Save'],
+    ['Retour', 'Back'],
+    ['Message privé', 'Private message'],
+    ['Bloquer cet utilisateur ?', 'Block this user?'],
+    ['Bloquer', 'Block'],
+    ['Débloquer', 'Unblock'],
+    ['Valider', 'Approve'],
+    ['Refuser', 'Reject'],
+    ['Modérateur', 'Moderator'],
+    ['Rétrograder', 'Demote'],
+    ['En attente', 'Pending'],
+    ['Utilisateurs', 'Users'],
+    ['Aucun compte en attente.', 'No account pending.'],
+    ['Le fichier choisi n’est pas une image.', 'The selected file is not an image.'],
+    ['Image trop lourde (15 Mo maximum).', 'Image too large (15 MB maximum).'],
+    ['Erreur image : ', 'Image error: '],
+    ['Message trop long (2000 caractères maximum).', 'Message too long (2000 characters maximum).'],
+    ['Doucement 🙂 Patientez un instant avant le prochain message.', 'Easy 🙂 Wait a moment before the next message.'],
+    ['Hors ligne : message mis en attente, il partira automatiquement.', 'Offline: message queued, it will be sent automatically.'],
+    ['Connexion perdue : message mis en attente, envoi automatique au retour du réseau.', 'Connection lost: message queued, sent automatically when the network returns.'],
+    ['Envoi impossible : ', 'Cannot send: '],
+    ['erreur inconnue', 'unknown error'],
+    ['Un message en attente a été refusé par le serveur.', 'A queued message was refused by the server.'],
+    ['Bienvenue sur Munokolive, ', 'Welcome to Munokolive, '],
+    ['Afficher ', 'Show '],
+    [' de plus', ' more'],
+    [' membres', ' members'],
+    [' membre', ' member'],
+    [' membre', ' member'],
+    ['Vu ', 'Seen '],
+    ['à l’instant', 'just now'],
+    ['Ouvrir Hermes Guide', 'Open Hermes Guide'],
+    ['Image', 'Image'],
+    ['Emojis', 'Emojis']
+  ];
+  var MK_EN_MAP = {};
+  MK_EN_PAIRS.forEach(function (p) { if (!MK_EN_MAP[p[0]]) MK_EN_MAP[p[0]] = p[1]; });
+  var MK_EN_RE = new RegExp(Object.keys(MK_EN_MAP).sort(function (a, b) { return b.length - a.length; }).map(function (k) {
+    return k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }).join('|'), 'g');
+  var MK_EN_PATTERNS = [
+    [/Connexion (\w+) non activée pour le moment\. Utilisez le lien e-mail ci-dessous\./g, '$1 sign-in is not enabled yet. Use the email link below.'],
+    [/Bonjour ([^,]+), je vous aide à trouver les personnes et les groupes qui vous correspondent\./g, 'Hello $1, I help you find people and groups that match you.'],
+    [/Il vous reste (\d+) questions? IA aujourd’hui\./g, 'You have $1 AI question(s) left today.'],
+    [/Vu il y a (\d+) min/g, 'Seen $1 min ago'],
+    [/Vu il y a (\d+) h/g, 'Seen $1 h ago'],
+    [/Vu il y a (\d+) j/g, 'Seen $1 d ago'],
+    [/il y a (\d+) min/g, '$1 min ago'],
+    [/il y a (\d+) h/g, '$1 h ago'],
+    [/il y a (\d+) j/g, '$1 d ago']
+  ];
+  function mkTr(s) {
+    if (!IS_EN || typeof s !== 'string' || !s) return s;
+    var out = s;
+    for (var i = 0; i < MK_EN_PATTERNS.length; i++) out = out.replace(MK_EN_PATTERNS[i][0], MK_EN_PATTERNS[i][1]);
+    out = out.replace(MK_EN_RE, function (m) { return MK_EN_MAP[m]; });
+    return out;
+  }
+  // Contenu écrit par les utilisateurs : jamais traduit.
+  var MK_I18N_SKIP = '.bubble, .mk-dm-name, .mk-bubble-name, .mk-guide-ai-text, .mk-guide-person-name, .mk-admin-row .name, .mk-person .name, .mk-msg .name, .mk-ms-me .name, script, style, textarea';
+  function mkI18nSkip(el) { return !!(el && el.closest && el.closest(MK_I18N_SKIP)); }
+  function mkTrTextNode(n) {
+    if (!IS_EN || !n || n.nodeType !== 3) return;
+    var p = n.parentElement;
+    if (!p || mkI18nSkip(p)) return;
+    var v = mkTr(n.nodeValue);
+    if (v !== n.nodeValue) n.nodeValue = v;
+  }
+  function mkTrAttrs(el) {
+    if (!IS_EN || !el || el.nodeType !== 1 || mkI18nSkip(el)) return;
+    ['placeholder', 'title', 'aria-label'].forEach(function (a) {
+      if (el.hasAttribute(a)) {
+        var cur = el.getAttribute(a);
+        var v = mkTr(cur);
+        if (v !== cur) el.setAttribute(a, v);
+      }
+    });
+  }
+  function mkTranslateDom(root) {
+    if (!IS_EN || !root) return;
+    if (root.nodeType === 3) { mkTrTextNode(root); return; }
+    var start = root.nodeType === 9 ? root.body : root;
+    if (!start || start.nodeType !== 1) return;
+    mkTrAttrs(start);
+    var walker = document.createTreeWalker(start, NodeFilter.SHOW_TEXT, null);
+    var n; var list = [];
+    while ((n = walker.nextNode())) list.push(n);
+    list.forEach(mkTrTextNode);
+    start.querySelectorAll('[placeholder],[title],[aria-label]').forEach(mkTrAttrs);
+  }
+  function mkStartI18n() {
+    if (!IS_EN) return;
+    mkTranslateDom(document.body);
+    if (typeof MutationObserver === 'undefined') return;
+    var mo = new MutationObserver(function (muts) {
+      muts.forEach(function (m) {
+        if (m.type === 'childList') {
+          for (var i = 0; i < m.addedNodes.length; i++) {
+            var nd = m.addedNodes[i];
+            if (nd.nodeType === 3) mkTrTextNode(nd);
+            else if (nd.nodeType === 1) mkTranslateDom(nd);
+          }
+        } else if (m.type === 'characterData') {
+          mkTrTextNode(m.target);
+        } else if (m.type === 'attributes') {
+          mkTrAttrs(m.target);
+        }
+      });
+    });
+    mo.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['placeholder', 'title', 'aria-label'] });
+  }
+
   var container = document.getElementById('mk-chat');
   if (!container) return;
-  if (!window.supabase) { container.innerHTML = '<p class="mk-chat-empty">Supabase SDK non chargé.</p>'; return; }
+  mkStartI18n();
+  if (!window.supabase) { container.innerHTML = '<p class="mk-chat-empty">' + mkTr('Supabase SDK non chargé.') + '</p>'; return; }
 
   var client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
   var ROOMS = [
-    { slug: 'musicien', label: 'Musicien & instrumentiste' },
-    { slug: 'chantre', label: 'Chantres' },
-    { slug: 'homme_de_dieu', label: 'Hommes de Dieu' },
-    { slug: 'partenaire', label: 'Partenaires' }
+    { slug: 'musicien', label: IS_EN ? 'Musician & instrumentalist' : 'Musicien & instrumentiste' },
+    { slug: 'chantre', label: IS_EN ? 'Singers' : 'Chantres' },
+    { slug: 'homme_de_dieu', label: IS_EN ? 'Men of God' : 'Hommes de Dieu' },
+    { slug: 'partenaire', label: IS_EN ? 'Partners' : 'Partenaires' }
   ];
-  var CAT_LABEL = { musicien: 'Musicien & instrumentiste', chantre: 'Chantre', homme_de_dieu: 'Homme de Dieu', partenaire: 'Partenaire' };
+  var CAT_LABEL = IS_EN
+    ? { musicien: 'Musician & instrumentalist', chantre: 'Singer', homme_de_dieu: 'Man of God', partenaire: 'Partner' }
+    : { musicien: 'Musicien & instrumentiste', chantre: 'Chantre', homme_de_dieu: 'Homme de Dieu', partenaire: 'Partenaire' };
   function isProfileComplete(p) { return !!(p && p.first_name && p.last_name && p.category); }
 
   var state = {
@@ -73,8 +317,8 @@
   function avatarUrl(p) { if (p && p.avatar_url) return p.avatar_url; return FALLBACK_AVATAR; }
   function fullName(p) { if (!p) return ''; return (((p.first_name || '') + ' ' + (p.last_name || '')).trim()) || (p.email || ''); }
   function esc(s) { return (s || '').replace(/[&<>\"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
-  function timeStr(iso) { var d = new Date(iso); return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }
-  function dateStr(iso) { var d = new Date(iso); return d.toLocaleDateString(); }
+  function timeStr(iso) { var d = new Date(iso); return d.toLocaleTimeString(IS_EN ? 'en-GB' : 'fr-FR', { hour: '2-digit', minute: '2-digit' }); }
+  function dateStr(iso) { var d = new Date(iso); return d.toLocaleDateString(IS_EN ? 'en-GB' : 'fr-FR'); }
   function isAdmin() { return state.profile && (state.profile.role === 'admin'); }
   function isMod() { return state.profile && (state.profile.role === 'admin' || state.profile.role === 'moderator'); }
   function isApproved() { return state.profile && state.profile.status === 'approved'; }
@@ -125,7 +369,7 @@
     var t = document.querySelector('.mk-toast');
     if (!t) { t = document.createElement('div'); t.className = 'mk-toast'; document.body.appendChild(t); }
     t.className = 'mk-toast' + (type ? ' is-' + type : '');
-    t.textContent = message;
+    t.textContent = mkTr(message);
     if (typeof requestAnimationFrame === 'function') {
       requestAnimationFrame(function () { t.classList.add('is-show'); });
     } else { t.classList.add('is-show'); }
@@ -442,12 +686,12 @@
   // ---------- HERMES GUIDE : orientation locale, zéro quota, aucun message publié ----------
   var guideLastFocus = null;
   var guideAiBusy = false;
-  var GUIDE_STOP = { de: 1, du: 1, des: 1, la: 1, le: 1, les: 1, et: 1, en: 1, au: 1, aux: 1, un: 1, une: 1, pour: 1, mon: 1, ma: 1, mes: 1, dans: 1, sur: 1, avec: 1, qui: 1, que: 1, je: 1, tu: 1, il: 1, elle: 1, nous: 1, vous: 1, ils: 1, cherche: 1, trouve: 1, trouver: 1, recherche: 1, membre: 1, membres: 1, suis: 1 };
+  var GUIDE_STOP = { de: 1, du: 1, des: 1, la: 1, le: 1, les: 1, et: 1, en: 1, au: 1, aux: 1, un: 1, une: 1, pour: 1, mon: 1, ma: 1, mes: 1, dans: 1, sur: 1, avec: 1, qui: 1, que: 1, je: 1, tu: 1, il: 1, elle: 1, nous: 1, vous: 1, ils: 1, cherche: 1, trouve: 1, trouver: 1, recherche: 1, membre: 1, membres: 1, suis: 1, the: 1, of: 1, a: 1, an: 1, and: 1, in: 1, on: 1, at: 1, for: 1, my: 1, me: 1, with: 1, who: 1, that: 1, i: 1, you: 1, am: 1, is: 1, are: 1, find: 1, search: 1, looking: 1, member: 1, members: 1, people: 1, person: 1, online: 1 };
   var GUIDE_SYNONYMS = {
-    musicien: 'musicienne guitariste pianiste batteur instrumentiste groupe musique',
-    chantre: 'chanteur chanteuse choriste chorale chant',
-    homme_de_dieu: 'pasteur predicateur evangeliste prophete apotre serviteur pretre',
-    partenaire: 'sponsor mecenes mecene entreprise marque partenaire'
+    musicien: 'musicienne guitariste pianiste batteur instrumentiste groupe musique musician guitarist pianist drummer instrumentalist band music',
+    chantre: 'chanteur chanteuse choriste chorale chant singer vocalist choir worship',
+    homme_de_dieu: 'pasteur predicateur evangeliste prophete apotre serviteur pretre pastor preacher evangelist prophet apostle servant priest',
+    partenaire: 'sponsor mecenes mecene entreprise marque partenaire patron partner company brand'
   };
 
   function guideTokens(query) {
@@ -1508,7 +1752,9 @@
     if (!input) return;
     var text = input.value.trim();
     if (state.replyTo && text) {
-      text = '↩ @' + state.replyTo.name + ' : « ' + state.replyTo.text + ' »\n' + text;
+      text = IS_EN
+        ? '↩ @' + state.replyTo.name + ': "' + state.replyTo.text + '"\n' + text
+        : '↩ @' + state.replyTo.name + ' : « ' + state.replyTo.text + ' »\n' + text;
       state.replyTo = null;
       var rb = document.getElementById('mk-reply-bar');
       if (rb) { rb.style.display = 'none'; rb.innerHTML = ''; }
@@ -2015,7 +2261,7 @@
 
   async function blockUser(id) {
     if (!isMod()) return;
-    if (!confirm('Bloquer cet utilisateur ?')) return;
+    if (!confirm(mkTr('Bloquer cet utilisateur ?'))) return;
     await client.from('profiles').update({ status: 'blocked' }).eq('id', id);
     await loadMembers();
     render();
@@ -2059,7 +2305,7 @@
   function showWelcome(name) {
     var t = document.createElement('div');
     t.className = 'mk-welcome-toast';
-    t.innerHTML = 'Bienvenue sur Munokolive, ' + esc(name) + ' ! 🎉';
+    t.innerHTML = mkTr('Bienvenue sur Munokolive, ') + esc(name) + ' ! 🎉';
     document.body.appendChild(t);
     setTimeout(function () { t.classList.add('is-show'); }, 50);
     setTimeout(function () { t.classList.remove('is-show'); setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, 400); }, 4000);
